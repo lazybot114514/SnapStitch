@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from .capture_backend import FrozenDesktop, capture_frozen_desktop
-from .icons import vector_icon
+from .icons import create_capture_cursor, vector_icon
 from .theme import (
     ACCENT,
     BG_HOVER,
@@ -209,7 +209,8 @@ class CaptureOverlay(QWidget):
         )
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self.setMouseTracking(True)
-        self.setCursor(Qt.CursorShape.CrossCursor)
+        self._capture_cursor = create_capture_cursor()
+        self.setCursor(self._capture_cursor)
         self.setGeometry(self._virtual_rect)
 
         self._selection = QRect()
@@ -278,7 +279,7 @@ class CaptureOverlay(QWidget):
             return "move"
         return None
 
-    def _cursor_for_hit(self, hit: Optional[str]) -> Qt.CursorShape:
+    def _cursor_for_hit(self, hit: Optional[str]) -> QCursor:
         mapping = {
             "tl": Qt.CursorShape.SizeFDiagCursor,
             "br": Qt.CursorShape.SizeFDiagCursor,
@@ -290,7 +291,8 @@ class CaptureOverlay(QWidget):
             "r": Qt.CursorShape.SizeHorCursor,
             "move": Qt.CursorShape.SizeAllCursor,
         }
-        return mapping.get(hit or "", Qt.CursorShape.CrossCursor)
+        shape = mapping.get(hit or "")
+        return QCursor(shape) if shape is not None else self._capture_cursor
 
     def _position_toolbar(self) -> None:
         r = self._selection.normalized()

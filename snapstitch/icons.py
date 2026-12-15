@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QColor, QCursor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 
 
 def _draw_glyph(p: QPainter, name: str) -> None:
@@ -237,6 +237,51 @@ def render_app_icon_pixmap(size: int) -> QPixmap:
     p.drawEllipse(QPointF(size / 2.0, size / 2.0), dot_r, dot_r)
     p.end()
     return pm
+
+
+def create_capture_cursor() -> QCursor:
+    """Create a high-visibility dual-contrast crosshair cursor readable on both white and black screens."""
+    size = 32
+    pm = QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+
+    c = size / 2.0  # exact hotspot at (16, 16)
+    gap = 4.0
+    arm_end = 14.0
+
+    arms = [
+        (QPointF(c - arm_end, c), QPointF(c - gap, c)),
+        (QPointF(c + gap, c), QPointF(c + arm_end, c)),
+        (QPointF(c, c - arm_end), QPointF(c, c - gap)),
+        (QPointF(c, c + gap), QPointF(c, c + arm_end)),
+    ]
+
+    # 1. Bold dark outer halo so bright core pops cleanly on pure-white backgrounds
+    p.setPen(QPen(QColor(0, 0, 0, 235), 4.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    for a, b in arms:
+        p.drawLine(a, b)
+
+    # 2. Vivid high-contrast bright cyan-white core so it pops instantly on dark scrims & dark mode
+    p.setPen(QPen(QColor("#38BDF8"), 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    for a, b in arms:
+        p.drawLine(a, b)
+
+    # 3. Crisp bright white inner highlight along arms for maximum luminance contrast
+    p.setPen(QPen(QColor("#F0F9FF"), 1.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    for a, b in arms:
+        p.drawLine(a, b)
+
+    # 4. Crisp pinpoint center dot (black ring + bright amber/coral dot) right at hotspot
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(0, 0, 0, 220))
+    p.drawEllipse(QPointF(c, c), 2.3, 2.3)
+    p.setBrush(QColor("#FACC15"))
+    p.drawEllipse(QPointF(c, c), 1.3, 1.3)
+
+    p.end()
+    return QCursor(pm, int(c), int(c))
 
 
 def create_app_icon() -> QIcon:
