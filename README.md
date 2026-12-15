@@ -1,0 +1,115 @@
+<div align="center">
+
+# SnapStitch
+
+**轻便精致的 Windows 桌面截图、滚动长截屏与自由拼图工具**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20x64-0078D6.svg)](https://github.com/lazybot114514/SnapStitch/releases)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
+[![Release](https://img.shields.io/github/v/release/lazybot114514/SnapStitch?color=10B981)](https://github.com/lazybot114514/SnapStitch/releases)
+
+[下载便携版 (21 MB)](https://github.com/lazybot114514/SnapStitch/releases/latest) · [核心特性](#核心特性) · [快捷操作](#默认快捷键) · [源码运行与打包](#从源码运行)
+
+</div>
+
+![SnapStitch Studio Preview](docs/preview_collage.png)
+
+---
+
+## 核心特性
+
+- **极简轻量**：零 OpenCV / 零 NumPy / 零 Electron，单文件独立便携 `.exe` 仅 **~21.5 MB**，常驻系统托盘、绿色免安装、不写注册表。
+- **高颜值黑曜石暗色 UI**：自绘 2× 超采样单色矢量图标、Windows 原生深色标题栏、点阵自由画布、像素网格放大镜与真透明圆角浮窗。
+- **直接截屏 + 滚动长截屏一体化**：
+  - 呼出截屏框选后**默认直接截屏**（双击 / `Enter` / 点击复制直达剪贴板）。
+  - 工具栏一键切入**滚动长截屏**：四边 2px 镂空外框完全不遮挡原窗口滚轮，支持**自动滚轮（到底自动停、鼠标移出自动暂停）**与**手动滚轮实时拼接**。
+  - 纯 Qt6 C++ 图像管线 + 量化行哈希投票引擎：**1000×800 单帧拼接仅 ~6.9 ms**，自动识别剔除网页/聊天窗口的固定顶栏、固定底栏与右侧滚动条。
+- **多图自由拼图 + 一键排版**：
+  - 支持连截多图加入拼图队列、本地拖拽导入、`Ctrl+V` 剪贴板粘贴。
+  - **一键排版切换**：`自由` / `纵向` / `横向` / `2列` / `3列` / `自动网格`，排版后依然可自由拖拽微调。
+  - **自由画布编辑**：磁吸对齐参考线、四角等比缩放（按住 `Shift` 自由拉伸）、顶部旋转手柄、置顶/置底、方向键 1px/10px 微调、`Ctrl+Z` / `Ctrl+Y` 撤销重做。
+  - **原画质导出**：实时调节外边距、图间距、圆角、柔和投影与背景色（含透明背景），一键复制或原分辨率保存 PNG / JPG。
+
+---
+
+## 快速上手（便携版）
+
+前往 [Releases](https://github.com/lazybot114514/SnapStitch/releases/latest) 下载 `SnapStitch_v1.0.0_Win64.zip`，解压后直接双击 `SnapStitch.exe` 即可运行，无需安装 Python。
+
+配置文件 `config.json` 与默认保存目录 `captures/` 自动保存在程序同级目录下（若所在目录只读则自动回退到用户目录）。
+
+---
+
+## 默认快捷键
+
+| 快捷键 | 功能 |
+|---|---|
+| `Ctrl + A` | 呼出统一截屏遮罩（默认直接截屏，框选后可切换滚动截屏或加入拼图） |
+| `Alt + P` | 打开 / 唤起自由拼图画布 |
+| `Enter` / 双击选区 | 确认直接截屏并复制到剪贴板 |
+| `Esc` / 右键 | 取消当前选区或退出截屏 |
+
+> **提示**：右键系统托盘图标可一键**「暂停 / 恢复全局快捷键」**（在文档或浏览器需要 `Ctrl+A` 全选时随时切换），也可在**「快捷键与设置...」**中自定义任意组合键（如 `Alt+A`）。
+
+---
+
+## 从源码运行
+
+环境要求：Windows 10 / 11 (64-bit)，Python 3.10+。
+
+```powershell
+git clone https://github.com/lazybot114514/SnapStitch.git
+cd SnapStitch
+
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 运行（或双击 启动SnapStitch.vbs 静默启动）
+.\.venv\Scripts\python.exe main.py
+```
+
+### 构建 21 MB 单文件便携 `.exe`
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pyinstaller
+.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean SnapStitch.spec
+# 输出产物位于 dist\SnapStitch.exe
+```
+
+### 运行测试
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pytest numpy opencv-python
+.\.venv\Scripts\python.exe -m pytest -v tests/
+```
+
+---
+
+## 项目结构
+
+```text
+SnapStitch/
+├── main.py                     # 应用入口
+├── SnapStitch.spec             # 精简单文件 PyInstaller 打包配置
+├── assets/snapstitch.ico       # 多分辨率矢量生成应用图标
+├── snapstitch/
+│   ├── app.py                  # 托盘常驻、Win32 单实例锁与流程调度
+│   ├── capture_backend.py      # 多屏高 DPI 截屏与 Win32 滚轮注入
+│   ├── collage.py              # 自由拼图画布、磁吸对齐、一键排版与导出
+│   ├── config.py               # 便携 JSON 配置与只读目录回退
+│   ├── hotkeys.py              # Win32 RegisterHotKey 全局热键管理
+│   ├── icons.py                # 2x 超采样单色矢量图标库
+│   ├── overlay.py              # 统一截屏遮罩、放大镜与浮动工具条
+│   ├── scroll_session.py       # 镂空外框滚动采集会话与浮窗预览
+│   ├── settings_dialog.py      # 偏好设置与键帽快捷键录制弹窗
+│   ├── stitcher.py             # 零 OpenCV/NumPy 极速垂直滚动拼接引擎
+│   └── theme.py                # 黑曜石暗色主题 Token 与 DWM 深色标题栏
+└── tests/                      # 滚动拼接、拼图导出与 Windows 集成实测
+```
+
+---
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源。

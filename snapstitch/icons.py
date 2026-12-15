@@ -1,0 +1,246 @@
+"""Crisp retina monochrome vector icons (Lucide / SF-Symbols geometric style)."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+
+
+def _draw_glyph(p: QPainter, name: str) -> None:
+    """Draw a vector glyph in a normalized 24x24 viewBox."""
+    if name == "crop":
+        p.drawLine(QPointF(6, 2), QPointF(6, 16))
+        p.drawLine(QPointF(6, 16), QPointF(22, 16))
+        p.drawLine(QPointF(2, 6), QPointF(16, 6))
+        p.drawLine(QPointF(16, 6), QPointF(16, 22))
+    elif name == "scroll":
+        # Document frame + downward scroll arrow
+        p.drawRoundedRect(QRectF(4, 3, 11, 18), 2.5, 2.5)
+        p.drawLine(QPointF(7, 8), QPointF(12, 8))
+        p.drawLine(QPointF(7, 12), QPointF(12, 12))
+        p.drawLine(QPointF(19, 6), QPointF(19, 18))
+        p.drawLine(QPointF(16.2, 15.2), QPointF(19, 18.2))
+        p.drawLine(QPointF(21.8, 15.2), QPointF(19, 18.2))
+    elif name == "plus_square":
+        p.drawRoundedRect(QRectF(3.5, 3.5, 17, 17), 3.5, 3.5)
+        p.drawLine(QPointF(12, 8), QPointF(12, 16))
+        p.drawLine(QPointF(8, 12), QPointF(16, 12))
+    elif name == "collage":
+        p.drawRoundedRect(QRectF(3, 3, 8, 10), 2, 2)
+        p.drawRoundedRect(QRectF(13, 3, 8, 6), 2, 2)
+        p.drawRoundedRect(QRectF(13, 11, 8, 10), 2, 2)
+        p.drawRoundedRect(QRectF(3, 15, 8, 6), 2, 2)
+    elif name == "download":
+        p.drawLine(QPointF(12, 3.5), QPointF(12, 15))
+        p.drawLine(QPointF(7.8, 11.2), QPointF(12, 15.4))
+        p.drawLine(QPointF(16.2, 11.2), QPointF(12, 15.4))
+        path = QPainterPath()
+        path.moveTo(4, 15.5)
+        path.lineTo(4, 18.5)
+        path.quadTo(4, 20.5, 6, 20.5)
+        path.lineTo(18, 20.5)
+        path.quadTo(20, 20.5, 20, 18.5)
+        path.lineTo(20, 15.5)
+        p.drawPath(path)
+    elif name == "copy":
+        p.drawRoundedRect(QRectF(9, 9, 11.5, 11.5), 2.5, 2.5)
+        path = QPainterPath()
+        path.moveTo(6, 15)
+        path.lineTo(5.5, 15)
+        path.quadTo(3.5, 15, 3.5, 13)
+        path.lineTo(3.5, 5.5)
+        path.quadTo(3.5, 3.5, 5.5, 3.5)
+        path.lineTo(13, 3.5)
+        path.quadTo(15, 3.5, 15, 5.5)
+        path.lineTo(15, 6)
+        p.drawPath(path)
+    elif name == "check":
+        p.drawLine(QPointF(4.5, 12.5), QPointF(9.5, 17.5))
+        p.drawLine(QPointF(9.5, 17.5), QPointF(19.5, 7))
+    elif name == "close":
+        p.drawLine(QPointF(6.5, 6.5), QPointF(17.5, 17.5))
+        p.drawLine(QPointF(17.5, 6.5), QPointF(6.5, 17.5))
+    elif name == "play":
+        path = QPainterPath()
+        path.moveTo(7.5, 5.2)
+        path.lineTo(18.8, 12.0)
+        path.lineTo(7.5, 18.8)
+        path.closeSubpath()
+        p.drawPath(path)
+    elif name == "pause":
+        p.drawRoundedRect(QRectF(6.5, 5, 3.8, 14), 1.2, 1.2)
+        p.drawRoundedRect(QRectF(13.7, 5, 3.8, 14), 1.2, 1.2)
+    elif name == "image_plus":
+        p.drawRoundedRect(QRectF(3.5, 4.5, 17, 15), 2.5, 2.5)
+        p.drawEllipse(QPointF(9, 9.5), 1.4, 1.4)
+        p.drawLine(QPointF(4.5, 17.5), QPointF(10, 12.5))
+        p.drawLine(QPointF(10, 12.5), QPointF(13.5, 15.5))
+        p.drawLine(QPointF(13.5, 15.5), QPointF(16.5, 12.8))
+        p.drawLine(QPointF(16.5, 12.8), QPointF(19.8, 16))
+    elif name == "clipboard":
+        p.drawRoundedRect(QRectF(8, 3, 8, 3.6), 1.3, 1.3)
+        path = QPainterPath()
+        path.moveTo(8, 5)
+        path.lineTo(6.5, 5)
+        path.quadTo(4.5, 5, 4.5, 7)
+        path.lineTo(4.5, 18.5)
+        path.quadTo(4.5, 20.5, 6.5, 20.5)
+        path.lineTo(17.5, 20.5)
+        path.quadTo(19.5, 20.5, 19.5, 18.5)
+        path.lineTo(19.5, 7)
+        path.quadTo(19.5, 5, 17.5, 5)
+        path.lineTo(16, 5)
+        p.drawPath(path)
+    elif name == "undo":
+        p.drawLine(QPointF(5, 9), QPointF(9, 5))
+        p.drawLine(QPointF(5, 9), QPointF(9, 13))
+        path = QPainterPath()
+        path.moveTo(5.5, 9)
+        path.lineTo(14.5, 9)
+        path.quadTo(19.5, 9, 19.5, 14)
+        path.quadTo(19.5, 18.5, 14.5, 18.5)
+        path.lineTo(10, 18.5)
+        p.drawPath(path)
+    elif name == "redo":
+        p.drawLine(QPointF(19, 9), QPointF(15, 5))
+        p.drawLine(QPointF(19, 9), QPointF(15, 13))
+        path = QPainterPath()
+        path.moveTo(18.5, 9)
+        path.lineTo(9.5, 9)
+        path.quadTo(4.5, 9, 4.5, 14)
+        path.quadTo(4.5, 18.5, 9.5, 18.5)
+        path.lineTo(14, 18.5)
+        p.drawPath(path)
+    elif name == "fit":
+        # Four outward corner brackets
+        p.drawLine(QPointF(4, 9), QPointF(4, 4))
+        p.drawLine(QPointF(4, 4), QPointF(9, 4))
+        p.drawLine(QPointF(15, 4), QPointF(20, 4))
+        p.drawLine(QPointF(20, 4), QPointF(20, 9))
+        p.drawLine(QPointF(20, 15), QPointF(20, 20))
+        p.drawLine(QPointF(20, 20), QPointF(15, 20))
+        p.drawLine(QPointF(9, 20), QPointF(4, 20))
+        p.drawLine(QPointF(4, 20), QPointF(4, 15))
+    elif name == "trash":
+        p.drawLine(QPointF(4, 6.5), QPointF(20, 6.5))
+        p.drawLine(QPointF(9.5, 4), QPointF(14.5, 4))
+        p.drawRoundedRect(QRectF(6, 6.5, 12, 13.5), 2, 2)
+        p.drawLine(QPointF(10, 10.5), QPointF(10, 16.5))
+        p.drawLine(QPointF(14, 10.5), QPointF(14, 16.5))
+    elif name == "layers_up":
+        p.drawLine(QPointF(5, 5), QPointF(19, 5))
+        p.drawLine(QPointF(12, 9), QPointF(12, 19))
+        p.drawLine(QPointF(8, 13), QPointF(12, 9))
+        p.drawLine(QPointF(16, 13), QPointF(12, 9))
+    elif name == "layers_down":
+        p.drawLine(QPointF(5, 19), QPointF(19, 19))
+        p.drawLine(QPointF(12, 5), QPointF(12, 15))
+        p.drawLine(QPointF(8, 11), QPointF(12, 15))
+        p.drawLine(QPointF(16, 11), QPointF(12, 15))
+    elif name == "rotate_cw":
+        p.drawArc(QRectF(5, 5, 14, 14), 30 * 16, 280 * 16)
+        p.drawLine(QPointF(19, 5), QPointF(19, 10))
+        p.drawLine(QPointF(19, 10), QPointF(14.5, 10))
+    elif name == "reset_size":
+        p.drawRoundedRect(QRectF(5, 5, 14, 14), 2.5, 2.5)
+        p.drawLine(QPointF(9, 12), QPointF(15, 12))
+        p.drawLine(QPointF(12, 9), QPointF(12, 15))
+    elif name == "layout_v":
+        p.drawRoundedRect(QRectF(6, 3.5, 12, 7.2), 1.8, 1.8)
+        p.drawRoundedRect(QRectF(6, 13.3, 12, 7.2), 1.8, 1.8)
+    elif name == "layout_h":
+        p.drawRoundedRect(QRectF(3.5, 6, 7.2, 12), 1.8, 1.8)
+        p.drawRoundedRect(QRectF(13.3, 6, 7.2, 12), 1.8, 1.8)
+    elif name == "layout_grid":
+        p.drawRoundedRect(QRectF(3.5, 3.5, 7.2, 7.2), 1.6, 1.6)
+        p.drawRoundedRect(QRectF(13.3, 3.5, 7.2, 7.2), 1.6, 1.6)
+        p.drawRoundedRect(QRectF(3.5, 13.3, 7.2, 7.2), 1.6, 1.6)
+        p.drawRoundedRect(QRectF(13.3, 13.3, 7.2, 7.2), 1.6, 1.6)
+    elif name == "freeform":
+        p.drawRoundedRect(QRectF(3.5, 4.5, 9, 8.5), 1.8, 1.8)
+        p.drawRoundedRect(QRectF(11.5, 11, 9, 8.5), 1.8, 1.8)
+    elif name == "camera":
+        p.drawRoundedRect(QRectF(3, 6, 18, 13.5), 3, 3)
+        p.drawEllipse(QPointF(12, 12.8), 3.6, 3.6)
+        p.drawLine(QPointF(9, 6), QPointF(10.2, 4))
+        p.drawLine(QPointF(10.2, 4), QPointF(13.8, 4))
+        p.drawLine(QPointF(13.8, 4), QPointF(15, 6))
+
+
+def vector_icon(name: str, color: str = "#E4E4E7", size: int = 16, stroke_width: float = 1.85) -> QIcon:
+    """Render a crisp 2x-supersampled vector QIcon."""
+    dpr = 2
+    px = size * dpr
+    pm = QPixmap(px, px)
+    pm.fill(Qt.GlobalColor.transparent)
+    pm.setDevicePixelRatio(dpr)
+
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    scale = size / 24.0
+    p.scale(scale, scale)
+
+    pen = QPen(QColor(color), stroke_width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+    p.setPen(pen)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    _draw_glyph(p, name)
+    p.end()
+
+    return QIcon(pm)
+
+
+def render_app_icon_pixmap(size: int) -> QPixmap:
+    """Render refined macOS/Linear-style SnapStitch squircle icon at exact pixel size."""
+    pm = QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+
+    m = max(1.0, size * 0.06)
+    rect = QRectF(m, m, size - 2 * m, size - 2 * m)
+    radius = size * 0.24
+
+    # Refined obsidian-slate to deep indigo gradient tile
+    grad = QLinearGradient(rect.topLeft(), rect.bottomRight())
+    grad.setColorAt(0.0, QColor("#27272A"))
+    grad.setColorAt(0.55, QColor("#18181B"))
+    grad.setColorAt(1.0, QColor("#09090B"))
+    p.setPen(QPen(QColor(255, 255, 255, 42), max(1.0, size * 0.025)))
+    p.setBrush(grad)
+    p.drawRoundedRect(rect, radius, radius)
+
+    # Crisp viewfinder brackets in pure white
+    stroke = max(1.6, size * 0.085)
+    p.setPen(QPen(QColor("#FAFAFA"), stroke, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    pad = size * 0.26
+    arm = size * 0.17
+    x0, y0 = pad, pad
+    x1, y1 = size - pad, size - pad
+
+    # Top-left bracket
+    p.drawLine(QPointF(x0, y0 + arm), QPointF(x0, y0))
+    p.drawLine(QPointF(x0, y0), QPointF(x0 + arm, y0))
+    # Top-right bracket
+    p.drawLine(QPointF(x1 - arm, y0), QPointF(x1, y0))
+    p.drawLine(QPointF(x1, y0), QPointF(x1, y0 + arm))
+    # Bottom-left bracket
+    p.drawLine(QPointF(x0, y1 - arm), QPointF(x0, y1))
+    p.drawLine(QPointF(x0, y1), QPointF(x0 + arm, y1))
+    # Bottom-right bracket
+    p.drawLine(QPointF(x1 - arm, y1), QPointF(x1, y1))
+    p.drawLine(QPointF(x1, y1), QPointF(x1, y1 - arm))
+
+    # Restrained electric-blue focal aperture dot in center
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor("#3B82F6"))
+    dot_r = size * 0.105
+    p.drawEllipse(QPointF(size / 2.0, size / 2.0), dot_r, dot_r)
+    p.end()
+    return pm
+
+
+def create_app_icon() -> QIcon:
+    icon = QIcon()
+    for sz in (16, 24, 32, 48, 64, 128, 256):
+        icon.addPixmap(render_app_icon_pixmap(sz))
+    return icon

@@ -1,0 +1,25 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build & packaging outputs
+build/
+dist/
+release/
+*.egg-info/
+
+# Runtime user config & local screenshots (never commit personal data)
+config.json
+captures/
+*.log
+.DS_Store
+Thumbs.db
