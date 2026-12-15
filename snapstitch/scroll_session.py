@@ -263,18 +263,18 @@ class ScrollCaptureSession(QWidget):
         self._btn_auto.clicked.connect(self._toggle_auto_scroll)
         layout.addWidget(self._btn_auto)
 
-        # Primary export row
-        btn_copy = QPushButton(" 完成并复制")
-        btn_copy.setObjectName("PrimaryBtn")
-        btn_copy.setIcon(vector_icon("check", "#09090B", 14, stroke_width=2.2))
-        btn_copy.setIconSize(QSize(14, 14))
-        btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_copy.clicked.connect(self._finish_copy)
-        layout.addWidget(btn_copy)
-
-        # Secondary actions row
+        # Secondary actions row (cancel on left, never bottom-right!)
         row2 = QHBoxLayout()
         row2.setSpacing(6)
+
+        btn_cancel = QPushButton("")
+        btn_cancel.setObjectName("CancelBtn")
+        btn_cancel.setFixedWidth(36)
+        btn_cancel.setIcon(vector_icon("close", "#A1A1AA", 14))
+        btn_cancel.setIconSize(QSize(14, 14))
+        btn_cancel.setToolTip("取消滚动截屏 (Esc)")
+        btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_cancel.clicked.connect(self._cancel)
 
         btn_collage = QPushButton(" 拼图")
         btn_collage.setIcon(vector_icon("collage", "#E4E4E7", 14))
@@ -288,19 +288,19 @@ class ScrollCaptureSession(QWidget):
         btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_save.clicked.connect(self._finish_save)
 
-        btn_cancel = QPushButton("")
-        btn_cancel.setObjectName("CancelBtn")
-        btn_cancel.setFixedWidth(36)
-        btn_cancel.setIcon(vector_icon("close", "#A1A1AA", 14))
-        btn_cancel.setIconSize(QSize(14, 14))
-        btn_cancel.setToolTip("取消滚动截屏 (Esc)")
-        btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_cancel.clicked.connect(self._cancel)
-
+        row2.addWidget(btn_cancel)
         row2.addWidget(btn_collage, 1)
         row2.addWidget(btn_save, 1)
-        row2.addWidget(btn_cancel)
         layout.addLayout(row2)
+
+        # Primary confirm button pinned at the very bottom
+        btn_copy = QPushButton(" 完成并复制")
+        btn_copy.setObjectName("PrimaryBtn")
+        btn_copy.setIcon(vector_icon("check", "#09090B", 14, stroke_width=2.2))
+        btn_copy.setIconSize(QSize(14, 14))
+        btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_copy.clicked.connect(self._finish_copy)
+        layout.addWidget(btn_copy)
 
         self.adjustSize()
 

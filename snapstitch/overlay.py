@@ -175,10 +175,10 @@ class _FloatingToolbar(QFrame):
         layout.addWidget(self.btn_open_collage)
         layout.addWidget(_make_divider())
         layout.addWidget(self.btn_save)
+        layout.addWidget(_make_divider())
+        layout.addWidget(self.btn_cancel)
         layout.addSpacing(2)
         layout.addWidget(self.btn_copy)
-        layout.addSpacing(2)
-        layout.addWidget(self.btn_cancel)
 
         self.adjustSize()
 

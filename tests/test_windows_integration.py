@@ -91,6 +91,10 @@ def test_live_screen_capture_and_overlay(qapp):
     # Verify CaptureOverlay constructs & closes cleanly
     overlay = CaptureOverlay(frozen=frozen, collage_count=2)
     assert "(2)" in overlay._toolbar.btn_add_collage.text()
+    overlay._toolbar.show()
+    qapp.processEvents()
+    # Muscle-memory invariant: confirm (copy) button must always sit to the right of cancel (X)
+    assert overlay._toolbar.btn_copy.x() > overlay._toolbar.btn_cancel.x()
     overlay.close()
 
 
