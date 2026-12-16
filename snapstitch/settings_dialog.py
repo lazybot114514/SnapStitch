@@ -22,6 +22,7 @@ from .config import AppConfig
 from .hotkeys import parse_shortcut
 from .theme import (
     ACCENT,
+    ACCENT_HOVER,
     BG_ELEVATED,
     BG_RECESSED,
     BG_SURFACE,
@@ -32,7 +33,7 @@ from .theme import (
     TEXT_MUTED,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
-    enable_windows_dark_titlebar,
+    enable_windows_light_titlebar,
 )
 
 
@@ -130,9 +131,9 @@ class SettingsDialog(QDialog):
                 padding: 10px 12px;
             }}
             QLineEdit, QSpinBox {{
-                background-color: {BG_RECESSED};
+                background-color: {BG_ELEVATED};
                 color: {TEXT_PRIMARY};
-                border: 1px solid {BORDER_STRONG};
+                border: 1px solid {BORDER_SUBTLE};
                 border-radius: 7px;
                 padding: 6px 10px;
                 font-size: 12.5px;
@@ -143,6 +144,7 @@ class SettingsDialog(QDialog):
                 letter-spacing: 0.5px;
             }}
             QLineEdit:focus, QSpinBox:focus {{
+                background-color: #FFFFFF;
                 border-color: {ACCENT};
             }}
             QSpinBox::up-button, QSpinBox::down-button {{
@@ -151,30 +153,30 @@ class SettingsDialog(QDialog):
                 width: 20px;
             }}
             QSpinBox::up-button:hover, QSpinBox::down-button:hover {{
-                background-color: rgba(255, 255, 255, 0.08);
+                background-color: rgba(0, 0, 0, 0.06);
                 border-radius: 4px;
             }}
             QPushButton {{
                 background-color: {BG_ELEVATED};
                 color: {TEXT_PRIMARY};
-                border: 1px solid {BORDER_SUBTLE};
+                border: none;
                 border-radius: 7px;
                 padding: 7px 14px;
                 font-size: 12.5px;
                 font-weight: 500;
+                outline: none;
             }}
             QPushButton:hover {{
-                background-color: #2B2B31;
-                border-color: {BORDER_STRONG};
+                background-color: #E5E5EA;
             }}
             QPushButton#PrimaryBtn {{
-                background-color: #FAFAFA;
+                background-color: {ACCENT};
                 border: none;
-                color: #09090B;
+                color: #FFFFFF;
                 font-weight: 600;
             }}
             QPushButton#PrimaryBtn:hover {{
-                background-color: #E4E4E7;
+                background-color: {ACCENT_HOVER};
             }}
             """
         )
@@ -199,7 +201,7 @@ class SettingsDialog(QDialog):
 
         div = QFrame()
         div.setFixedHeight(1)
-        div.setStyleSheet("background-color: rgba(255, 255, 255, 0.06); border: none;")
+        div.setStyleSheet("background-color: rgba(0, 0, 0, 0.07); border: none;")
 
         root.addLayout(form)
         root.addWidget(div)
@@ -258,11 +260,11 @@ class SettingsDialog(QDialog):
         btns.addWidget(btn_cancel)
         btns.addWidget(btn_save)
         root.addLayout(btns)
-        enable_windows_dark_titlebar(self)
+        enable_windows_light_titlebar(self)
 
     def showEvent(self, event) -> None:  # type: ignore[override]
         super().showEvent(event)
-        enable_windows_dark_titlebar(self)
+        enable_windows_light_titlebar(self)
 
     def _browse_dir(self) -> None:
         d = QFileDialog.getExistingDirectory(self, "选择默认保存目录", self._dir_edit.text())

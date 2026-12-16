@@ -31,9 +31,10 @@ from .icons import vector_icon
 from .stitcher import ScrollStitcher
 from .theme import (
     ACCENT,
+    ACCENT_HOVER,
+    ACCENT_SOFT,
     AMBER,
     BG_ELEVATED,
-    BG_HOVER,
     BG_RECESSED,
     BG_SURFACE,
     BORDER_STRONG,
@@ -148,7 +149,7 @@ class ScrollCaptureSession(QWidget):
                 margin: 3px 2px;
             }}
             QScrollBar::handle:vertical {{
-                background: rgba(255, 255, 255, 0.16);
+                background: rgba(0, 0, 0, 0.16);
                 border-radius: 3px;
                 min-height: 24px;
             }}
@@ -158,62 +159,59 @@ class ScrollCaptureSession(QWidget):
             QPushButton {{
                 background-color: {BG_ELEVATED};
                 color: {TEXT_PRIMARY};
-                border: 1px solid {BORDER_SUBTLE};
+                border: none;
                 border-radius: 8px;
                 padding: 7px 10px;
                 font-size: 12px;
                 font-weight: 500;
+                outline: none;
             }}
             QPushButton:hover {{
-                background-color: #2B2B31;
-                border-color: {BORDER_STRONG};
+                background-color: #E5E5EA;
             }}
             QPushButton#AutoBtn {{
-                background-color: rgba(59, 130, 246, 0.16);
-                color: #93C5FD;
-                border: 1px solid rgba(59, 130, 246, 0.35);
+                background-color: {ACCENT_SOFT};
+                color: {ACCENT};
+                border: none;
                 font-weight: 600;
                 padding: 8px 12px;
             }}
             QPushButton#AutoBtn:hover {{
-                background-color: rgba(59, 130, 246, 0.26);
-                color: #DBEAFE;
+                background-color: rgba(0, 122, 255, 0.18);
             }}
             QPushButton#AutoBtn[running="true"] {{
-                background-color: rgba(245, 158, 11, 0.16);
-                color: #FCD34D;
-                border-color: rgba(245, 158, 11, 0.42);
+                background-color: rgba(255, 149, 0, 0.14);
+                color: #C26B00;
             }}
             QPushButton#PrimaryBtn {{
-                background-color: #FAFAFA;
-                color: #09090B;
+                background-color: {ACCENT};
+                color: #FFFFFF;
                 border: none;
                 font-weight: 600;
                 padding: 8px 12px;
             }}
             QPushButton#PrimaryBtn:hover {{
-                background-color: #E4E4E7;
+                background-color: {ACCENT_HOVER};
             }}
             QPushButton#CancelBtn {{
-                background-color: transparent;
+                background-color: {BG_ELEVATED};
                 color: {TEXT_SECONDARY};
-                border: 1px solid {BORDER_SUBTLE};
+                border: none;
             }}
             QPushButton#CancelBtn:hover {{
                 background-color: {DANGER_SOFT};
                 color: {DANGER};
-                border-color: rgba(248, 113, 113, 0.35);
             }}
             """
         )
 
-        # Leave margin for clean ambient drop shadow inside translucent window
+        # Leave margin for delicate light-mode drop shadow
         outer = QVBoxLayout(self)
         outer.setContentsMargins(12, 10, 12, 16)
 
         root = QFrame(self)
         root.setObjectName("ScrollDockRoot")
-        apply_floating_shadow(root, blur=24.0, y_offset=6.0, alpha=160)
+        apply_floating_shadow(root, blur=24.0, y_offset=6.0, alpha=48)
         outer.addWidget(root)
 
         layout = QVBoxLayout(root)
@@ -257,7 +255,8 @@ class ScrollCaptureSession(QWidget):
         # Auto-scroll toggle button
         self._btn_auto = QPushButton(" 开始自动滚动")
         self._btn_auto.setObjectName("AutoBtn")
-        self._btn_auto.setIcon(vector_icon("play", "#93C5FD", 14))
+        self._btn_auto.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._btn_auto.setIcon(vector_icon("play", ACCENT, 14))
         self._btn_auto.setIconSize(QSize(14, 14))
         self._btn_auto.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_auto.clicked.connect(self._toggle_auto_scroll)
@@ -269,21 +268,24 @@ class ScrollCaptureSession(QWidget):
 
         btn_cancel = QPushButton("")
         btn_cancel.setObjectName("CancelBtn")
+        btn_cancel.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         btn_cancel.setFixedWidth(36)
-        btn_cancel.setIcon(vector_icon("close", "#A1A1AA", 14))
+        btn_cancel.setIcon(vector_icon("close", "#636366", 14))
         btn_cancel.setIconSize(QSize(14, 14))
         btn_cancel.setToolTip("取消滚动截屏 (Esc)")
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_cancel.clicked.connect(self._cancel)
 
         btn_collage = QPushButton(" 拼图")
-        btn_collage.setIcon(vector_icon("collage", "#E4E4E7", 14))
+        btn_collage.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        btn_collage.setIcon(vector_icon("collage", "#3A3A3C", 14))
         btn_collage.setIconSize(QSize(14, 14))
         btn_collage.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_collage.clicked.connect(self._finish_collage)
 
         btn_save = QPushButton(" 保存")
-        btn_save.setIcon(vector_icon("download", "#E4E4E7", 14))
+        btn_save.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        btn_save.setIcon(vector_icon("download", "#3A3A3C", 14))
         btn_save.setIconSize(QSize(14, 14))
         btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_save.clicked.connect(self._finish_save)
@@ -296,7 +298,8 @@ class ScrollCaptureSession(QWidget):
         # Primary confirm button pinned at the very bottom
         btn_copy = QPushButton(" 完成并复制")
         btn_copy.setObjectName("PrimaryBtn")
-        btn_copy.setIcon(vector_icon("check", "#09090B", 14, stroke_width=2.2))
+        btn_copy.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        btn_copy.setIcon(vector_icon("check", "#FFFFFF", 14, stroke_width=2.1))
         btn_copy.setIconSize(QSize(14, 14))
         btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_copy.clicked.connect(self._finish_copy)
@@ -440,7 +443,7 @@ class ScrollCaptureSession(QWidget):
         set_cursor_physical_pos(cx, cy)
         self._last_auto_cursor = (cx, cy)
         self._btn_auto.setText(" 暂停自动滚动")
-        self._btn_auto.setIcon(vector_icon("pause", "#FCD34D", 14))
+        self._btn_auto.setIcon(vector_icon("pause", "#C26B00", 14))
         self._btn_auto.setProperty("running", "true")
         self._btn_auto.style().unpolish(self._btn_auto)
         self._btn_auto.style().polish(self._btn_auto)
@@ -452,7 +455,7 @@ class ScrollCaptureSession(QWidget):
         self._auto_scrolling = False
         self._auto_timer.stop()
         self._btn_auto.setText(" 开始自动滚动")
-        self._btn_auto.setIcon(vector_icon("play", "#93C5FD", 14))
+        self._btn_auto.setIcon(vector_icon("play", ACCENT, 14))
         self._btn_auto.setProperty("running", "false")
         self._btn_auto.style().unpolish(self._btn_auto)
         self._btn_auto.style().polish(self._btn_auto)

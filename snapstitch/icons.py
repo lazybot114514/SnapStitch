@@ -239,8 +239,8 @@ def _draw_glyph(p: QPainter, name: str) -> None:
         p.drawEllipse(QPointF(14.4, 10.2), 0.9, 0.9)
 
 
-def vector_icon(name: str, color: str = "#E4E4E7", size: int = 16, stroke_width: float = 1.85) -> QIcon:
-    """Render a crisp 2x-supersampled vector QIcon."""
+def vector_icon(name: str, color: str = "#1D1D1F", size: int = 16, stroke_width: float = 1.6) -> QIcon:
+    """Render a crisp 2x-supersampled SF-Symbols-weight vector QIcon."""
     dpr = 2
     px = size * dpr
     pm = QPixmap(px, px)
@@ -262,7 +262,7 @@ def vector_icon(name: str, color: str = "#E4E4E7", size: int = 16, stroke_width:
 
 
 def render_app_icon_pixmap(size: int) -> QPixmap:
-    """Render refined macOS/Linear-style SnapStitch squircle icon at exact pixel size."""
+    """Render clean Apple-style porcelain squircle icon with charcoal brackets and Apple-blue aperture."""
     pm = QPixmap(size, size)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)
@@ -272,39 +272,31 @@ def render_app_icon_pixmap(size: int) -> QPixmap:
     rect = QRectF(m, m, size - 2 * m, size - 2 * m)
     radius = size * 0.24
 
-    # Refined obsidian-slate to deep indigo gradient tile
     grad = QLinearGradient(rect.topLeft(), rect.bottomRight())
-    grad.setColorAt(0.0, QColor("#27272A"))
-    grad.setColorAt(0.55, QColor("#18181B"))
-    grad.setColorAt(1.0, QColor("#09090B"))
-    p.setPen(QPen(QColor(255, 255, 255, 42), max(1.0, size * 0.025)))
+    grad.setColorAt(0.0, QColor("#FFFFFF"))
+    grad.setColorAt(1.0, QColor("#E5E5EA"))
+    p.setPen(QPen(QColor(0, 0, 0, 34), max(1.0, size * 0.025)))
     p.setBrush(grad)
     p.drawRoundedRect(rect, radius, radius)
 
-    # Crisp viewfinder brackets in pure white
-    stroke = max(1.6, size * 0.085)
-    p.setPen(QPen(QColor("#FAFAFA"), stroke, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-    pad = size * 0.26
-    arm = size * 0.17
+    stroke = max(1.6, size * 0.082)
+    p.setPen(QPen(QColor("#1D1D1F"), stroke, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    pad = size * 0.27
+    arm = size * 0.165
     x0, y0 = pad, pad
     x1, y1 = size - pad, size - pad
 
-    # Top-left bracket
     p.drawLine(QPointF(x0, y0 + arm), QPointF(x0, y0))
     p.drawLine(QPointF(x0, y0), QPointF(x0 + arm, y0))
-    # Top-right bracket
     p.drawLine(QPointF(x1 - arm, y0), QPointF(x1, y0))
     p.drawLine(QPointF(x1, y0), QPointF(x1, y0 + arm))
-    # Bottom-left bracket
     p.drawLine(QPointF(x0, y1 - arm), QPointF(x0, y1))
     p.drawLine(QPointF(x0, y1), QPointF(x0 + arm, y1))
-    # Bottom-right bracket
     p.drawLine(QPointF(x1 - arm, y1), QPointF(x1, y1))
     p.drawLine(QPointF(x1, y1), QPointF(x1, y1 - arm))
 
-    # Restrained electric-blue focal aperture dot in center
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QColor("#3B82F6"))
+    p.setBrush(QColor("#007AFF"))
     dot_r = size * 0.105
     p.drawEllipse(QPointF(size / 2.0, size / 2.0), dot_r, dot_r)
     p.end()

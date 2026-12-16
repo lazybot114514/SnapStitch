@@ -22,7 +22,7 @@
 ## 核心特性
 
 - **极简轻量**：零 OpenCV / 零 NumPy / 零 Electron，单文件独立便携 `.exe` 仅 **~21.6 MB**，常驻系统托盘、绿色免安装、不写注册表。
-- **高颜值黑曜石暗色 UI**：自绘 2× 超采样单色矢量图标、高对比度双描边截屏准星、Windows 原生深色标题栏、点阵自由画布、像素网格放大镜与真透明圆角浮窗。
+- **苹果极简浅色 UI（v1.3 重塑）**：参考 Apple Freeform / CleanShot X 浅白磨砂质感——柔白瓷感面板、极细灰线分隔、SF Symbols 级细笔触单色矢量图标、Windows 11 原生浅白融合标题栏、macOS 分段控件与 iOS 拨动开关，克制耐看。
 - **即时截图标注（v1.1 新增）**：
   - 框选后直接支持 **矩形画框、椭圆画圈、箭头、自由画笔、马赛克打码、文字标注** 6 种工具，按住 `Shift` 可画正方形/正圆；
   - 选中工具自动展开二级样式胶囊（**细 / 中 / 粗 3 档粗细 + 6 色圆形色板**），支持 `Ctrl+Z` / `Ctrl+Y` 撤销重做；
@@ -44,7 +44,7 @@
 
 ## 快速上手（便携版）
 
-前往 [Releases](https://github.com/lazybot114514/SnapStitch/releases/latest) 下载最新版 `SnapStitch_v1.2.0_Win64.zip`，解压后直接双击 `SnapStitch.exe` 即可运行，无需安装 Python。
+前往 [Releases](https://github.com/lazybot114514/SnapStitch/releases/latest) 下载最新版 `SnapStitch_v1.3.0_Win64.zip`，解压后直接双击 `SnapStitch.exe` 即可运行，无需安装 Python。
 
 配置文件 `config.json` 与默认保存目录 `captures/` 自动保存在程序同级目录下（若所在目录只读则自动回退到用户目录）。
 
@@ -115,7 +115,7 @@ SnapStitch/
 │   ├── scroll_session.py       # 镂空外框滚动采集会话与浮窗预览
 │   ├── settings_dialog.py      # 偏好设置与键帽快捷键录制弹窗
 │   ├── stitcher.py             # 零 OpenCV/NumPy 极速垂直滚动拼接引擎
-│   └── theme.py                # 黑曜石暗色主题 Token 与 DWM 深色标题栏
+│   └── theme.py                # 苹果极简浅色主题 Token 与 Win11 原生浅色标题栏
 └── tests/                      # 滚动拼接、拼图导出与 Windows 集成实测
 ```
 

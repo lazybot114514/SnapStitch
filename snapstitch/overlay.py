@@ -39,13 +39,17 @@ from .capture_backend import FrozenDesktop, capture_frozen_desktop
 from .icons import create_capture_cursor, vector_icon
 from .theme import (
     ACCENT,
+    ACCENT_HOVER,
+    ACCENT_SOFT,
     BG_HOVER,
     BG_PRESSED,
     BORDER_STRONG,
     DANGER,
     DANGER_SOFT,
     FONT_UI,
+    TEXT_MUTED,
     TEXT_PRIMARY,
+    TEXT_SECONDARY,
     apply_floating_shadow,
 )
 
@@ -55,8 +59,8 @@ _HANDLE_HIT = 14
 
 def _make_divider() -> QFrame:
     div = QFrame()
-    div.setFixedSize(1, 18)
-    div.setStyleSheet("background-color: rgba(255, 255, 255, 0.10); border: none;")
+    div.setFixedSize(1, 16)
+    div.setStyleSheet("background-color: rgba(0, 0, 0, 0.09); border: none;")
     return div
 
 
@@ -70,6 +74,7 @@ class _StrokeDotButton(QPushButton):
         self._active = False
         self.setFixedSize(26, 26)
         self.setToolTip(tooltip)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def set_active(self, active: bool) -> None:
@@ -82,10 +87,10 @@ class _StrokeDotButton(QPushButton):
         cx, cy = self.width() / 2.0, self.height() / 2.0
         if self._active:
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(255, 255, 255, 34))
+            p.setBrush(QColor(0, 122, 255, 28))
             p.drawRoundedRect(QRectF(1, 1, self.width() - 2, self.height() - 2), 6.0, 6.0)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor("#38BDF8") if self._active else QColor("#D4D4D8"))
+        p.setBrush(QColor(ACCENT) if self._active else QColor("#636366"))
         p.drawEllipse(QPointF(cx, cy), self._dot_r, self._dot_r)
         p.end()
 
@@ -99,6 +104,7 @@ class _ColorDotButton(QPushButton):
         self._active = False
         self.setFixedSize(24, 24)
         self.setToolTip(tooltip)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def set_active(self, active: bool) -> None:
@@ -110,18 +116,18 @@ class _ColorDotButton(QPushButton):
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         cx, cy = self.width() / 2.0, self.height() / 2.0
         if self._active:
-            p.setPen(QPen(QColor("#FAFAFA"), 1.6))
+            p.setPen(QPen(QColor(ACCENT), 1.6))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawEllipse(QPointF(cx, cy), 10.2, 10.2)
-        r = 7.4 if self._active else 8.2
-        p.setPen(QPen(QColor(255, 255, 255, 70), 1.0))
+        r = 7.2 if self._active else 8.0
+        p.setPen(QPen(QColor(0, 0, 0, 38), 1.0))
         p.setBrush(QColor(self.hex_color))
         p.drawEllipse(QPointF(cx, cy), r, r)
         p.end()
 
 
 class _StyleSubBar(QFrame):
-    """Compact secondary obsidian capsule showing stroke width & colors while annotating."""
+    """Frosted porcelain secondary capsule showing stroke width & colors while annotating."""
 
     stroke_changed = Signal(int)
     color_changed = Signal(str)
@@ -132,13 +138,13 @@ class _StyleSubBar(QFrame):
         self.setStyleSheet(
             f"""
             QFrame#StyleSubBar {{
-                background-color: rgba(24, 24, 27, 246);
+                background-color: rgba(255, 255, 255, 246);
                 border: 1px solid {BORDER_STRONG};
                 border-radius: 10px;
             }}
             """
         )
-        apply_floating_shadow(self, blur=20.0, y_offset=6.0, alpha=145)
+        apply_floating_shadow(self, blur=20.0, y_offset=5.0, alpha=45)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(8, 5, 8, 5)
@@ -212,19 +218,20 @@ class _FloatingToolbar(QFrame):
         self.setStyleSheet(
             f"""
             QFrame#CaptureToolbar {{
-                background-color: rgba(24, 24, 27, 246);
+                background-color: rgba(255, 255, 255, 248);
                 border: 1px solid {BORDER_STRONG};
                 border-radius: 12px;
             }}
             QPushButton {{
                 background: transparent;
                 color: {TEXT_PRIMARY};
-                border: 1px solid transparent;
+                border: none;
                 border-radius: 7px;
-                padding: 6px 9px;
+                padding: 5px 9px;
                 font-size: 12.5px;
                 font-weight: 500;
                 font-family: {FONT_UI};
+                outline: none;
             }}
             QPushButton:hover {{
                 background-color: {BG_HOVER};
@@ -233,36 +240,32 @@ class _FloatingToolbar(QFrame):
                 background-color: {BG_PRESSED};
             }}
             QPushButton:disabled {{
-                color: #52525B;
+                color: #C7C7CC;
             }}
             QPushButton#ToolBtn {{
                 padding: 5px;
             }}
             QPushButton#ToolBtn[active="true"] {{
-                background-color: rgba(56, 189, 248, 0.20);
-                border: 1px solid rgba(56, 189, 248, 0.45);
+                background-color: {ACCENT_SOFT};
             }}
             QPushButton#ScrollBtn {{
-                color: #93C5FD;
+                color: {ACCENT};
+                font-weight: 600;
             }}
             QPushButton#ScrollBtn:hover {{
-                background-color: rgba(59, 130, 246, 0.18);
-                color: #BFDBFE;
+                background-color: {ACCENT_SOFT};
             }}
             QPushButton#PrimaryBtn {{
-                background-color: #FAFAFA;
-                color: #09090B;
+                background-color: {ACCENT};
+                color: #FFFFFF;
                 font-weight: 600;
                 padding: 6px 13px;
             }}
             QPushButton#PrimaryBtn:hover {{
-                background-color: #E4E4E7;
-            }}
-            QPushButton#PrimaryBtn:pressed {{
-                background-color: #D4D4D8;
+                background-color: {ACCENT_HOVER};
             }}
             QPushButton#CancelBtn {{
-                color: #A1A1AA;
+                color: {TEXT_SECONDARY};
                 padding: 6px 8px;
             }}
             QPushButton#CancelBtn:hover {{
@@ -271,7 +274,7 @@ class _FloatingToolbar(QFrame):
             }}
             """
         )
-        apply_floating_shadow(self, blur=26.0, y_offset=8.0, alpha=165)
+        apply_floating_shadow(self, blur=24.0, y_offset=6.0, alpha=52)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(6, 5, 6, 5)
@@ -295,7 +298,8 @@ class _FloatingToolbar(QFrame):
             btn = QPushButton("")
             btn.setObjectName("ToolBtn")
             btn.setFixedSize(30, 30)
-            btn.setIcon(vector_icon(icon_name, "#E4E4E7", 15))
+            btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            btn.setIcon(vector_icon(icon_name, "#3A3A3C", 15))
             btn.setIconSize(icon_sz)
             btn.setToolTip(tip)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -306,7 +310,8 @@ class _FloatingToolbar(QFrame):
         self.btn_undo = QPushButton("")
         self.btn_undo.setObjectName("ToolBtn")
         self.btn_undo.setFixedSize(30, 30)
-        self.btn_undo.setIcon(vector_icon("undo", "#71717A", 15))
+        self.btn_undo.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_undo.setIcon(vector_icon("undo", "#C7C7CC", 15))
         self.btn_undo.setIconSize(icon_sz)
         self.btn_undo.setToolTip("撤销上一步标注 (Ctrl+Z)")
         self.btn_undo.setEnabled(False)
@@ -319,7 +324,8 @@ class _FloatingToolbar(QFrame):
         # --- Middle/Right group: scroll, collage, save, cancel, confirm(rightmost!) ---
         self.btn_scroll = QPushButton(" 滚动")
         self.btn_scroll.setObjectName("ScrollBtn")
-        self.btn_scroll.setIcon(vector_icon("scroll", "#93C5FD", 15))
+        self.btn_scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_scroll.setIcon(vector_icon("scroll", ACCENT, 15))
         self.btn_scroll.setIconSize(icon_sz)
         self.btn_scroll.setToolTip("对当前区域开启滚动长截屏（自动 / 手动滚轮）")
         self.btn_scroll.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -327,21 +333,24 @@ class _FloatingToolbar(QFrame):
 
         add_label = f" +拼图({collage_count})" if collage_count > 0 else " +拼图"
         self.btn_add_collage = QPushButton(add_label)
-        self.btn_add_collage.setIcon(vector_icon("plus_square", "#E4E4E7", 15))
+        self.btn_add_collage.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_add_collage.setIcon(vector_icon("plus_square", "#3A3A3C", 15))
         self.btn_add_collage.setIconSize(icon_sz)
         self.btn_add_collage.setToolTip("加入自由拼图队列，方便连截多张")
         self.btn_add_collage.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_add_collage.clicked.connect(self.add_collage_clicked.emit)
 
         self.btn_open_collage = QPushButton(" 去拼图")
-        self.btn_open_collage.setIcon(vector_icon("collage", "#E4E4E7", 15))
+        self.btn_open_collage.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_open_collage.setIcon(vector_icon("collage", "#3A3A3C", 15))
         self.btn_open_collage.setIconSize(icon_sz)
         self.btn_open_collage.setToolTip("加入当前截图并立即打开自由拼图画布")
         self.btn_open_collage.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_collage.clicked.connect(self.open_collage_clicked.emit)
 
         self.btn_save = QPushButton(" 保存")
-        self.btn_save.setIcon(vector_icon("download", "#E4E4E7", 15))
+        self.btn_save.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_save.setIcon(vector_icon("download", "#3A3A3C", 15))
         self.btn_save.setIconSize(icon_sz)
         self.btn_save.setToolTip("保存为 PNG 图片 (Ctrl+S)")
         self.btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -349,7 +358,8 @@ class _FloatingToolbar(QFrame):
 
         self.btn_cancel = QPushButton("")
         self.btn_cancel.setObjectName("CancelBtn")
-        self.btn_cancel.setIcon(vector_icon("close", "#A1A1AA", 14))
+        self.btn_cancel.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_cancel.setIcon(vector_icon("close", "#636366", 14))
         self.btn_cancel.setIconSize(QSize(14, 14))
         self.btn_cancel.setToolTip("取消截屏 (Esc / 右键)")
         self.btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -357,7 +367,8 @@ class _FloatingToolbar(QFrame):
 
         self.btn_copy = QPushButton(" 复制")
         self.btn_copy.setObjectName("PrimaryBtn")
-        self.btn_copy.setIcon(vector_icon("check", "#09090B", 15, stroke_width=2.2))
+        self.btn_copy.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_copy.setIcon(vector_icon("check", "#FFFFFF", 15, stroke_width=2.1))
         self.btn_copy.setIconSize(icon_sz)
         self.btn_copy.setToolTip("直接截屏并复制到剪贴板 (Enter / 双击)")
         self.btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -387,13 +398,13 @@ class _FloatingToolbar(QFrame):
             btn = self._tool_buttons[key]
             is_act = key == tool_key
             btn.setProperty("active", "true" if is_act else "false")
-            btn.setIcon(vector_icon(icon_name, "#38BDF8" if is_act else "#E4E4E7", 15))
+            btn.setIcon(vector_icon(icon_name, ACCENT if is_act else "#3A3A3C", 15))
             btn.style().unpolish(btn)
             btn.style().polish(btn)
 
     def set_undo_enabled(self, enabled: bool) -> None:
         self.btn_undo.setEnabled(enabled)
-        self.btn_undo.setIcon(vector_icon("undo", "#E4E4E7" if enabled else "#52525B", 15))
+        self.btn_undo.setIcon(vector_icon("undo", "#3A3A3C" if enabled else "#C7C7CC", 15))
 
 
 class _InlineTextEdit(QLineEdit):
@@ -415,11 +426,11 @@ class _InlineTextEdit(QLineEdit):
         self.setStyleSheet(
             f"""
             QLineEdit {{
-                background-color: rgba(9, 9, 11, 135);
+                background-color: rgba(255, 255, 255, 232);
                 color: {hex_color};
-                border: 1.5px dashed #38BDF8;
-                border-radius: 5px;
-                padding: 2px 6px;
+                border: 1.5px dashed {ACCENT};
+                border-radius: 6px;
+                padding: 2px 7px;
             }}
             """
         )
@@ -799,19 +810,19 @@ class CaptureOverlay(QWidget):
         if sel.isEmpty():
             self._paint_top_hint(painter)
 
-        # 5. Crisp dual-contrast selection border + circular handles + size pill
+        # 5. Crisp Apple-blue selection frame + white circular handles + frosted size pill
         if sel.width() >= 2 and sel.height() >= 2:
-            painter.setPen(QPen(QColor(0, 0, 0, 115), 3.0))
+            painter.setPen(QPen(QColor(255, 255, 255, 190), 3.0))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRect(QRectF(sel))
 
-            painter.setPen(QPen(QColor("#FAFAFA"), 1.5))
+            painter.setPen(QPen(QColor(ACCENT), 1.5))
             painter.drawRect(QRectF(sel))
 
             # Show resize handles only when not actively annotating
             if self._active_tool is None:
-                painter.setPen(QPen(QColor("#18181B"), 1.4))
-                painter.setBrush(QColor("#FAFAFA"))
+                painter.setPen(QPen(QColor(ACCENT), 1.4))
+                painter.setBrush(QColor("#FFFFFF"))
                 cx, cy = sel.center().x(), sel.center().y()
                 handle_pts = [
                     QPointF(sel.left(), sel.top()),
@@ -840,10 +851,10 @@ class CaptureOverlay(QWidget):
                 by = sel.top() + 8
             bx = max(10, min(bx, self.width() - bw - 10))
             badge_rect = QRectF(bx, by, bw, bh)
-            painter.setPen(QPen(QColor(255, 255, 255, 32), 1.0))
-            painter.setBrush(QColor(24, 24, 27, 232))
+            painter.setPen(QPen(QColor(0, 0, 0, 28), 1.0))
+            painter.setBrush(QColor(255, 255, 255, 238))
             painter.drawRoundedRect(badge_rect, 7.0, 7.0)
-            painter.setPen(QColor("#FAFAFA"))
+            painter.setPen(QColor(TEXT_PRIMARY))
             painter.drawText(badge_rect, Qt.AlignmentFlag.AlignCenter, badge_text)
 
         # 6. Pixel magnifier loupe (only before selection or while dragging/resizing selection, never while drawing)
@@ -889,10 +900,10 @@ class CaptureOverlay(QWidget):
             cx = self.width() // 2
             ty = 24
         rect = QRectF(cx - w / 2.0, ty, w, h)
-        painter.setPen(QPen(QColor(255, 255, 255, 36), 1.0))
-        painter.setBrush(QColor(24, 24, 27, 232))
+        painter.setPen(QPen(QColor(0, 0, 0, 26), 1.0))
+        painter.setBrush(QColor(255, 255, 255, 238))
         painter.drawRoundedRect(rect, h / 2.0, h / 2.0)
-        painter.setPen(QColor("#E4E4E7"))
+        painter.setPen(QColor(TEXT_PRIMARY))
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
 
     def _paint_magnifier(self, painter: QPainter, pos: QPoint) -> None:
@@ -938,13 +949,13 @@ class CaptureOverlay(QWidget):
 
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         info_rect = QRectF(x, y + box_h, box_w, info_h)
-        painter.fillRect(info_rect, QColor(24, 24, 27, 246))
-        painter.setPen(QPen(QColor(255, 255, 255, 24), 1.0))
+        painter.fillRect(info_rect, QColor(255, 255, 255, 246))
+        painter.setPen(QPen(QColor(0, 0, 0, 20), 1.0))
         painter.drawLine(QPointF(x, y + box_h), QPointF(x + box_w, y + box_h))
 
         font = QFont("Consolas", 8)
         painter.setFont(font)
-        painter.setPen(QColor("#A1A1AA"))
+        painter.setPen(QColor(TEXT_SECONDARY))
         gx = pos.x() + self._virtual_rect.left()
         gy = pos.y() + self._virtual_rect.top()
         painter.drawText(
@@ -954,9 +965,9 @@ class CaptureOverlay(QWidget):
         )
 
         painter.setBrush(color)
-        painter.setPen(QPen(QColor(255, 255, 255, 90), 1.0))
+        painter.setPen(QPen(QColor(0, 0, 0, 50), 1.0))
         painter.drawEllipse(QRectF(x + 10, y + box_h + 23, 11, 11))
-        painter.setPen(QColor("#FAFAFA"))
+        painter.setPen(QColor(TEXT_PRIMARY))
         painter.drawText(
             QRectF(x + 27, y + box_h + 20, box_w - 34, 17),
             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
@@ -964,7 +975,7 @@ class CaptureOverlay(QWidget):
         )
         painter.restore()
 
-        painter.setPen(QPen(QColor(255, 255, 255, 58), 1.1))
+        painter.setPen(QPen(QColor(0, 0, 0, 42), 1.1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(outer, 11.0, 11.0)
 

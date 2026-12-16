@@ -23,14 +23,14 @@ AnnotationTool = Literal["rect", "ellipse", "arrow", "pen", "mosaic", "text"]
 # Preset stroke widths (small, medium, large) in logical px
 STROKE_SIZES: tuple[int, int, int] = (2, 4, 7)
 
-# Preset high-visibility annotation colors (default vivid red)
+# Refined Apple editorial annotation colors (harmonious, never harsh neon)
 ANNOTATION_COLORS: tuple[tuple[str, str], ...] = (
-    ("#EF4444", "红色"),
-    ("#FACC15", "黄色"),
-    ("#38BDF8", "蓝色"),
-    ("#22C55E", "绿色"),
-    ("#FFFFFF", "白色"),
-    ("#18181B", "黑色"),
+    ("#FF3B30", "朱红"),
+    ("#FF9500", "琥珀"),
+    ("#007AFF", "晴蓝"),
+    ("#34C759", "翠绿"),
+    ("#1D1D1F", "墨黑"),
+    ("#FFFFFF", "纯白"),
 )
 
 

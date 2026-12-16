@@ -67,11 +67,14 @@ from .config import AppConfig
 from .icons import create_capture_cursor, vector_icon
 from .theme import (
     ACCENT,
+    ACCENT_HOVER,
+    ACCENT_SOFT,
     BG_CANVAS,
     BG_ELEVATED,
     BG_HOVER,
     BG_PRESSED,
     BG_RECESSED,
+    BG_SUBTLE,
     BG_SURFACE,
     BORDER_STRONG,
     BORDER_SUBTLE,
@@ -79,11 +82,12 @@ from .theme import (
     DANGER_SOFT,
     FONT_MONO,
     FONT_UI,
+    SUCCESS,
     TEXT_MUTED,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
     apply_floating_shadow,
-    enable_windows_dark_titlebar,
+    enable_windows_light_titlebar,
 )
 
 LayoutMode = Literal["free", "vertical", "horizontal", "grid2", "grid3", "grid_auto"]
@@ -112,13 +116,14 @@ class ItemSnapshot:
 
 
 class _ToggleSwitch(QPushButton):
-    """Crisp macOS/iOS-style pill toggle switch."""
+    """Authentic iOS/macOS pill toggle switch (Apple Green ON / soft cool-gray OFF)."""
 
     def __init__(self, checked: bool = True, parent=None) -> None:
         super().__init__(parent)
         self.setCheckable(True)
         self.setChecked(checked)
         self.setFixedSize(36, 20)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def paintEvent(self, event) -> None:  # type: ignore[override]
@@ -128,22 +133,22 @@ class _ToggleSwitch(QPushButton):
         track_rect = QRectF(0.5, 0.5, w - 1.0, h - 1.0)
         if self.isChecked():
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor("#FAFAFA"))
+            p.setBrush(QColor(SUCCESS))
             p.drawRoundedRect(track_rect, h / 2.0, h / 2.0)
-            p.setBrush(QColor("#09090B"))
-            p.drawEllipse(QRectF(w - h + 3.0, 3.0, h - 6.0, h - 6.0))
+            knob = QRectF(w - h + 2.5, 2.5, h - 5.0, h - 5.0)
         else:
-            p.setPen(QPen(QColor(255, 255, 255, 40), 1.0))
-            p.setBrush(QColor("#27272A"))
+            p.setPen(QPen(QColor(0, 0, 0, 22), 1.0))
+            p.setBrush(QColor("#E5E5EA"))
             p.drawRoundedRect(track_rect, h / 2.0, h / 2.0)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor("#A1A1AA"))
-            p.drawEllipse(QRectF(3.0, 3.0, h - 6.0, h - 6.0))
+            knob = QRectF(2.5, 2.5, h - 5.0, h - 5.0)
+        p.setPen(QPen(QColor(0, 0, 0, 24), 0.8))
+        p.setBrush(QColor("#FFFFFF"))
+        p.drawEllipse(knob)
         p.end()
 
 
 class _ColorSwatchButton(QPushButton):
-    """Circular visual color swatch (supports transparent checkerboard, solid hex, or custom rainbow)."""
+    """Clean minimalist circular swatch (checkerboard, solid hex, or understated '+' custom picker)."""
 
     def __init__(self, value: str, tooltip: str, is_picker: bool = False, size: int = 26, parent=None) -> None:
         super().__init__(parent)
@@ -152,6 +157,7 @@ class _ColorSwatchButton(QPushButton):
         self._active = False
         self.setFixedSize(size, size)
         self.setToolTip(tooltip)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def set_active(self, active: bool) -> None:
@@ -165,7 +171,7 @@ class _ColorSwatchButton(QPushButton):
         cx, cy = self.width() / 2.0, self.height() / 2.0
         ring_r = self.width() * 0.44
         if self._active:
-            p.setPen(QPen(QColor("#FAFAFA"), 1.6))
+            p.setPen(QPen(QColor(ACCENT), 1.6))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawEllipse(QPointF(cx, cy), ring_r, ring_r)
 
@@ -178,33 +184,30 @@ class _ColorSwatchButton(QPushButton):
         p.setClipPath(clip)
 
         if self.is_picker:
-            grad = QConicalGradient(QPointF(cx, cy), 0.0)
-            grad.setColorAt(0.0, QColor("#F43F5E"))
-            grad.setColorAt(0.2, QColor("#F59E0B"))
-            grad.setColorAt(0.4, QColor("#10B981"))
-            grad.setColorAt(0.6, QColor("#3B82F6"))
-            grad.setColorAt(0.8, QColor("#8B5CF6"))
-            grad.setColorAt(1.0, QColor("#F43F5E"))
-            p.fillRect(circle_rect, grad)
+            p.fillRect(circle_rect, QColor("#F2F2F7"))
+            p.setPen(QPen(QColor("#636366"), 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            arm = r * 0.48
+            p.drawLine(QPointF(cx - arm, cy), QPointF(cx + arm, cy))
+            p.drawLine(QPointF(cx, cy - arm), QPointF(cx, cy + arm))
         elif self.color_value == "transparent":
             p.fillRect(circle_rect, QColor("#FFFFFF"))
             step = 4
             for x in range(int(circle_rect.left()), int(circle_rect.right()) + step, step):
                 for y in range(int(circle_rect.top()), int(circle_rect.bottom()) + step, step):
                     if ((x // step) + (y // step)) % 2 == 0:
-                        p.fillRect(x, y, step, step, QColor("#CBD5E1"))
+                        p.fillRect(x, y, step, step, QColor("#D1D1D6"))
         else:
             p.fillRect(circle_rect, QColor(self.color_value))
         p.restore()
 
-        p.setPen(QPen(QColor(255, 255, 255, 60), 1.0))
+        p.setPen(QPen(QColor(0, 0, 0, 38), 1.0))
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawEllipse(circle_rect)
         p.end()
 
 
 class _StickerPickerPopup(QFrame):
-    """Sleek obsidian popover grid for picking vector badge stickers."""
+    """Frosted white popover grid for picking crisp vector badge stickers."""
 
     preset_chosen = Signal(object)  # StickerPreset
 
@@ -231,10 +234,11 @@ class _StickerPickerPopup(QFrame):
                 border: none;
             }}
             QPushButton {{
-                background-color: {BG_RECESSED};
+                background-color: {BG_SUBTLE};
                 border: 1px solid {BORDER_SUBTLE};
                 border-radius: 8px;
                 padding: 4px;
+                outline: none;
             }}
             QPushButton:hover {{
                 background-color: {BG_ELEVATED};
@@ -242,7 +246,7 @@ class _StickerPickerPopup(QFrame):
             }}
             """
         )
-        apply_floating_shadow(card, blur=22.0, y_offset=6.0, alpha=160)
+        apply_floating_shadow(card, blur=22.0, y_offset=6.0, alpha=48)
         lay = QVBoxLayout(card)
         lay.setContentsMargins(12, 10, 12, 12)
         lay.setSpacing(8)
@@ -646,7 +650,7 @@ class CollageScene(QGraphicsScene):
             self._artboard.setBrush(self._make_checker_brush())
         else:
             self._artboard.setBrush(QBrush(QColor(self.style.bg_color)))
-        self._artboard.setPen(QPen(QColor(255, 255, 255, 36), 1.0))
+        self._artboard.setPen(QPen(QColor(0, 0, 0, 24), 1.0))
 
     def _update_artboard_rect(self) -> None:
         bounds = self.export_bounds()
@@ -1056,13 +1060,13 @@ class CollageGraphicsView(QGraphicsView):
                 margin: 1px 2px;
             }}
             QScrollBar::handle:vertical, QScrollBar::handle:horizontal {{
-                background: rgba(255, 255, 255, 0.14);
+                background: rgba(0, 0, 0, 0.16);
                 border-radius: 3px;
                 min-height: 28px;
                 min-width: 28px;
             }}
             QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {{
-                background: rgba(255, 255, 255, 0.26);
+                background: rgba(0, 0, 0, 0.28);
             }}
             QScrollBar::add-line, QScrollBar::sub-line {{
                 width: 0px;
@@ -1121,7 +1125,7 @@ class CollageGraphicsView(QGraphicsView):
             x += step
 
         if points and len(points) < 6000:
-            pen = QPen(QColor(255, 255, 255, 20), max(1.0, 1.5 / max(0.3, scale)))
+            pen = QPen(QColor(0, 0, 0, 22), max(1.0, 1.35 / max(0.3, scale)))
             pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             painter.setPen(pen)
             painter.drawPoints(points)
@@ -1265,8 +1269,8 @@ class _EmptyCanvasOverlay(QWidget):
         card.setStyleSheet(
             f"""
             QFrame {{
-                background-color: rgba(24, 24, 27, 200);
-                border: 1px dashed rgba(255, 255, 255, 0.14);
+                background-color: rgba(255, 255, 255, 232);
+                border: 1px dashed rgba(0, 0, 0, 0.14);
                 border-radius: 16px;
             }}
             QLabel#EmptyTitle {{
@@ -1285,7 +1289,7 @@ class _EmptyCanvasOverlay(QWidget):
             QLabel#Keycap {{
                 background-color: {BG_ELEVATED};
                 color: {TEXT_SECONDARY};
-                border: 1px solid {BORDER_STRONG};
+                border: 1px solid {BORDER_SUBTLE};
                 border-radius: 5px;
                 padding: 2px 7px;
                 font-family: {FONT_MONO};
@@ -1299,7 +1303,7 @@ class _EmptyCanvasOverlay(QWidget):
         c_lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         icon_lbl = QLabel()
-        icon_lbl.setPixmap(vector_icon("collage", "#71717A", 30, stroke_width=1.4).pixmap(30, 30))
+        icon_lbl.setPixmap(vector_icon("collage", "#AEAEB2", 30, stroke_width=1.4).pixmap(30, 30))
         icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         icon_lbl.setStyleSheet("border: none; background: transparent;")
 
@@ -1357,9 +1361,9 @@ class _CanvasInlineTextEditor(QLineEdit):
         self.setStyleSheet(
             f"""
             QLineEdit {{
-                background-color: rgba(24, 24, 27, 238);
+                background-color: rgba(255, 255, 255, 246);
                 color: {hex_color};
-                border: 1.5px solid #38BDF8;
+                border: 1.5px solid {ACCENT};
                 border-radius: 8px;
                 padding: 5px 10px;
             }}
@@ -1391,7 +1395,7 @@ class _CanvasInlineTextEditor(QLineEdit):
 def _h_divider() -> QFrame:
     f = QFrame()
     f.setFixedHeight(1)
-    f.setStyleSheet("background-color: rgba(255, 255, 255, 0.06); border: none;")
+    f.setStyleSheet("background-color: rgba(0, 0, 0, 0.065); border: none;")
     return f
 
 
@@ -1437,11 +1441,11 @@ class CollageWindow(QMainWindow):
 
         self._build_ui()
         self._bind_shortcuts()
-        enable_windows_dark_titlebar(self)
+        enable_windows_light_titlebar(self)
 
     def showEvent(self, event) -> None:  # type: ignore[override]
         super().showEvent(event)
-        enable_windows_dark_titlebar(self)
+        enable_windows_light_titlebar(self)
 
     @property
     def scene(self) -> CollageScene:
@@ -1463,7 +1467,7 @@ class CollageWindow(QMainWindow):
                 border-bottom: 1px solid {BORDER_SUBTLE};
             }}
             QFrame#ToolRail {{
-                background-color: {BG_SURFACE};
+                background-color: {BG_SUBTLE};
                 border-right: 1px solid {BORDER_SUBTLE};
             }}
             QFrame#Inspector {{
@@ -1471,12 +1475,12 @@ class CollageWindow(QMainWindow):
                 border-left: 1px solid {BORDER_SUBTLE};
             }}
             QFrame#ExportFooter {{
-                background-color: #141417;
+                background-color: {BG_SUBTLE};
                 border-top: 1px solid {BORDER_SUBTLE};
             }}
             QFrame#SegmentTrack {{
                 background-color: {BG_RECESSED};
-                border: 1px solid {BORDER_SUBTLE};
+                border: none;
                 border-radius: 9px;
             }}
             QLabel {{
@@ -1487,7 +1491,7 @@ class CollageWindow(QMainWindow):
                 color: {TEXT_MUTED};
                 font-size: 11px;
                 font-weight: 600;
-                letter-spacing: 0.5px;
+                letter-spacing: 0.3px;
             }}
             QLabel#MonoVal {{
                 color: {TEXT_PRIMARY};
@@ -1497,11 +1501,12 @@ class CollageWindow(QMainWindow):
             QPushButton {{
                 background-color: transparent;
                 color: {TEXT_PRIMARY};
-                border: 1px solid transparent;
+                border: none;
                 border-radius: 7px;
                 padding: 5px 10px;
                 font-size: 12px;
                 font-weight: 500;
+                outline: none;
             }}
             QPushButton:hover {{
                 background-color: {BG_HOVER};
@@ -1510,69 +1515,67 @@ class CollageWindow(QMainWindow):
                 background-color: {BG_PRESSED};
             }}
             QPushButton:disabled {{
-                color: #52525B;
+                color: #C7C7CC;
             }}
             QPushButton#RailBtn {{
                 padding: 0px;
                 border-radius: 8px;
             }}
             QPushButton#RailBtn[active="true"] {{
-                background-color: rgba(56, 189, 248, 0.20);
-                border: 1px solid rgba(56, 189, 248, 0.45);
+                background-color: {ACCENT_SOFT};
             }}
             QPushButton#SegBtn {{
                 background: transparent;
                 color: {TEXT_SECONDARY};
-                border: none;
+                border: 1px solid transparent;
                 border-radius: 6px;
-                padding: 4px 10px;
+                padding: 4px 11px;
                 font-size: 12px;
             }}
             QPushButton#SegBtn:hover {{
                 color: {TEXT_PRIMARY};
             }}
             QPushButton#SegBtn:checked {{
-                background-color: #27272A;
+                background-color: #FFFFFF;
                 color: {TEXT_PRIMARY};
+                border: 1px solid rgba(0, 0, 0, 0.08);
                 font-weight: 600;
             }}
             QPushButton#MiniPill {{
-                background-color: {BG_RECESSED};
+                background-color: {BG_ELEVATED};
                 color: {TEXT_SECONDARY};
-                border: 1px solid {BORDER_SUBTLE};
+                border: 1px solid transparent;
                 border-radius: 6px;
-                padding: 4px 7px;
+                padding: 4px 8px;
                 font-size: 11px;
             }}
             QPushButton#MiniPill:checked {{
-                background-color: #27272A;
-                color: {TEXT_PRIMARY};
-                border-color: {BORDER_STRONG};
+                background-color: {ACCENT_SOFT};
+                color: {ACCENT};
                 font-weight: 600;
             }}
             QPushButton#SoftBtn {{
                 background-color: {BG_ELEVATED};
-                border: 1px solid {BORDER_SUBTLE};
+                border: none;
                 color: {TEXT_PRIMARY};
                 padding: 6px 10px;
             }}
             QPushButton#SoftBtn:hover {{
-                background-color: #2B2B31;
-                border-color: {BORDER_STRONG};
+                background-color: #E5E5EA;
             }}
             QPushButton#CaptureBtn {{
-                background-color: #FAFAFA;
-                color: #09090B;
+                background-color: {BG_ELEVATED};
+                color: {TEXT_PRIMARY};
                 border: none;
                 font-weight: 600;
-                padding: 5px 12px;
+                padding: 6px 12px;
             }}
             QPushButton#CaptureBtn:hover {{
-                background-color: #E4E4E7;
+                background-color: #E5E5EA;
             }}
             QPushButton#PrimaryBtn {{
-                background-color: #FAFAFA;
-                color: #09090B;
+                background-color: {ACCENT};
+                color: #FFFFFF;
                 border: none;
                 border-radius: 8px;
                 font-weight: 600;
@@ -1580,7 +1583,7 @@ class CollageWindow(QMainWindow):
                 padding: 9px 14px;
             }}
             QPushButton#PrimaryBtn:hover {{
-                background-color: #E4E4E7;
+                background-color: {ACCENT_HOVER};
             }}
             QPushButton#DangerGhost {{
                 color: {TEXT_SECONDARY};
@@ -1591,30 +1594,29 @@ class CollageWindow(QMainWindow):
             }}
             QSlider::groove:horizontal {{
                 height: 3px;
-                background: #27272A;
+                background: #E5E5EA;
                 border-radius: 1.5px;
             }}
             QSlider::sub-page:horizontal {{
-                background: #A1A1AA;
+                background: {ACCENT};
                 border-radius: 1.5px;
             }}
             QSlider::handle:horizontal {{
-                background: #FAFAFA;
-                border: 1px solid rgba(0, 0, 0, 0.35);
-                width: 12px;
-                height: 12px;
-                margin: -5px 0;
-                border-radius: 6px;
+                background: #FFFFFF;
+                border: 1px solid #C7C7CC;
+                width: 14px;
+                height: 14px;
+                margin: -6px 0;
+                border-radius: 7px;
             }}
             QSlider::handle:horizontal:hover {{
-                background: #FFFFFF;
                 border-color: {ACCENT};
             }}
             QMenu {{
                 background-color: {BG_SURFACE};
                 color: {TEXT_PRIMARY};
                 border: 1px solid {BORDER_STRONG};
-                border-radius: 9px;
+                border-radius: 10px;
                 padding: 4px;
             }}
             QMenu::item {{
@@ -1622,7 +1624,8 @@ class CollageWindow(QMainWindow):
                 border-radius: 6px;
             }}
             QMenu::item:selected {{
-                background-color: {BG_ELEVATED};
+                background-color: {ACCENT_SOFT};
+                color: {ACCENT};
             }}
             QMenu::separator {{
                 height: 1px;
@@ -1648,20 +1651,23 @@ class CollageWindow(QMainWindow):
 
         btn_capture = QPushButton(" 截屏")
         btn_capture.setObjectName("CaptureBtn")
-        btn_capture.setIcon(vector_icon("camera", "#09090B", 14, stroke_width=2.0))
+        btn_capture.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        btn_capture.setIcon(vector_icon("camera", "#1D1D1F", 14, stroke_width=1.7))
         btn_capture.setIconSize(QSize(14, 14))
         btn_capture.setToolTip(f"立即截屏并加入画布 ({self._config.hotkey_capture})")
         btn_capture.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_capture.clicked.connect(self._on_request_capture)
 
         btn_import = QPushButton(" 导入")
-        btn_import.setIcon(vector_icon("image_plus", "#E4E4E7", 14))
+        btn_import.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        btn_import.setIcon(vector_icon("image_plus", "#3A3A3C", 14))
         btn_import.setIconSize(QSize(14, 14))
         btn_import.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_import.clicked.connect(self._on_import_files)
 
         btn_paste = QPushButton(" 粘贴")
-        btn_paste.setIcon(vector_icon("clipboard", "#E4E4E7", 14))
+        btn_paste.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        btn_paste.setIcon(vector_icon("clipboard", "#3A3A3C", 14))
         btn_paste.setIconSize(QSize(14, 14))
         btn_paste.setToolTip("从剪贴板粘贴图片 (Ctrl+V)")
         btn_paste.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1694,6 +1700,7 @@ class CollageWindow(QMainWindow):
         for mode, label in layout_defs:
             btn = QPushButton(label)
             btn.setObjectName("SegBtn")
+            btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn.setCheckable(True)
             btn.setChecked(mode == "free")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1715,7 +1722,8 @@ class CollageWindow(QMainWindow):
             b = QPushButton("")
             if obj_name:
                 b.setObjectName(obj_name)
-            b.setIcon(vector_icon(icon_name, "#A1A1AA", 15))
+            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            b.setIcon(vector_icon(icon_name, "#636366", 15))
             b.setIconSize(QSize(15, 15))
             b.setToolTip(tip)
             b.setFixedSize(30, 30)
@@ -1742,9 +1750,10 @@ class CollageWindow(QMainWindow):
         def _add_rail_mode_btn(tool_key: StudioTool, icon_name: str, tip: str) -> QPushButton:
             b = QPushButton("")
             b.setObjectName("RailBtn")
+            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             b.setFixedSize(34, 34)
-            b.setIcon(vector_icon(icon_name, "#E4E4E7", 17))
-            b.setIconSize(QSize(17, 17))
+            b.setIcon(vector_icon(icon_name, "#3A3A3C", 16))
+            b.setIconSize(QSize(16, 16))
             b.setToolTip(tip)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda checked=False, tk=tool_key: self._set_studio_tool(tk))
@@ -1755,9 +1764,10 @@ class CollageWindow(QMainWindow):
         def _add_rail_action_btn(icon_name: str, tip: str, slot) -> QPushButton:
             b = QPushButton("")
             b.setObjectName("RailBtn")
+            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             b.setFixedSize(34, 34)
-            b.setIcon(vector_icon(icon_name, "#E4E4E7", 17))
-            b.setIconSize(QSize(17, 17))
+            b.setIcon(vector_icon(icon_name, "#3A3A3C", 16))
+            b.setIconSize(QSize(16, 16))
             b.setToolTip(tip)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(slot)
@@ -1814,7 +1824,7 @@ class CollageWindow(QMainWindow):
             f"""
             QScrollArea {{ background: transparent; border: none; }}
             QScrollBar:vertical {{ background: transparent; width: 6px; margin: 2px; }}
-            QScrollBar::handle:vertical {{ background: rgba(255,255,255,0.12); border-radius: 3px; }}
+            QScrollBar::handle:vertical {{ background: rgba(0, 0, 0, 0.14); border-radius: 3px; }}
             QScrollBar::add-line, QScrollBar::sub-line {{ height: 0px; }}
             """
         )
@@ -1963,19 +1973,22 @@ class CollageWindow(QMainWindow):
         layer_row1.setSpacing(6)
         self._btn_z_top = QPushButton(" 置顶")
         self._btn_z_top.setObjectName("SoftBtn")
-        self._btn_z_top.setIcon(vector_icon("layers_up", "#E4E4E7", 13))
+        self._btn_z_top.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._btn_z_top.setIcon(vector_icon("layers_up", "#3A3A3C", 13))
         self._btn_z_top.setIconSize(QSize(13, 13))
         self._btn_z_top.clicked.connect(lambda: self._adjust_z("top"))
 
         self._btn_z_bottom = QPushButton(" 置底")
         self._btn_z_bottom.setObjectName("SoftBtn")
-        self._btn_z_bottom.setIcon(vector_icon("layers_down", "#E4E4E7", 13))
+        self._btn_z_bottom.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._btn_z_bottom.setIcon(vector_icon("layers_down", "#3A3A3C", 13))
         self._btn_z_bottom.setIconSize(QSize(13, 13))
         self._btn_z_bottom.clicked.connect(lambda: self._adjust_z("bottom"))
 
         self._btn_rot90 = QPushButton(" 90°")
         self._btn_rot90.setObjectName("SoftBtn")
-        self._btn_rot90.setIcon(vector_icon("rotate_cw", "#E4E4E7", 13))
+        self._btn_rot90.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._btn_rot90.setIcon(vector_icon("rotate_cw", "#3A3A3C", 13))
         self._btn_rot90.setIconSize(QSize(13, 13))
         self._btn_rot90.clicked.connect(self._rotate_selected_90)
 
@@ -1988,13 +2001,15 @@ class CollageWindow(QMainWindow):
         layer_row2.setSpacing(6)
         self._btn_reset_size = QPushButton(" 还原原尺寸")
         self._btn_reset_size.setObjectName("SoftBtn")
-        self._btn_reset_size.setIcon(vector_icon("reset_size", "#E4E4E7", 13))
+        self._btn_reset_size.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._btn_reset_size.setIcon(vector_icon("reset_size", "#3A3A3C", 13))
         self._btn_reset_size.setIconSize(QSize(13, 13))
         self._btn_reset_size.clicked.connect(self._reset_selected_size)
 
         self._btn_delete_sel = QPushButton(" 删除")
         self._btn_delete_sel.setObjectName("SoftBtn")
-        self._btn_delete_sel.setIcon(vector_icon("trash", "#F87171", 13))
+        self._btn_delete_sel.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._btn_delete_sel.setIcon(vector_icon("trash", DANGER, 13))
         self._btn_delete_sel.setIconSize(QSize(13, 13))
         self._btn_delete_sel.clicked.connect(self._delete_selected)
 
@@ -2019,7 +2034,8 @@ class CollageWindow(QMainWindow):
 
         btn_copy_out = QPushButton(" 复制拼图")
         btn_copy_out.setObjectName("PrimaryBtn")
-        btn_copy_out.setIcon(vector_icon("copy", "#09090B", 14, stroke_width=2.0))
+        btn_copy_out.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        btn_copy_out.setIcon(vector_icon("copy", "#FFFFFF", 14, stroke_width=1.8))
         btn_copy_out.setIconSize(QSize(14, 14))
         btn_copy_out.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_copy_out.clicked.connect(self._on_export_copy)
@@ -2029,14 +2045,16 @@ class CollageWindow(QMainWindow):
         save_row.setSpacing(6)
         btn_save_png = QPushButton(" 导出 PNG")
         btn_save_png.setObjectName("SoftBtn")
-        btn_save_png.setIcon(vector_icon("download", "#E4E4E7", 13))
+        btn_save_png.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        btn_save_png.setIcon(vector_icon("download", "#3A3A3C", 13))
         btn_save_png.setIconSize(QSize(13, 13))
         btn_save_png.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_save_png.clicked.connect(lambda: self._on_export_save("png"))
 
         btn_save_jpg = QPushButton(" 导出 JPG")
         btn_save_jpg.setObjectName("SoftBtn")
-        btn_save_jpg.setIcon(vector_icon("download", "#E4E4E7", 13))
+        btn_save_jpg.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        btn_save_jpg.setIcon(vector_icon("download", "#3A3A3C", 13))
         btn_save_jpg.setIconSize(QSize(13, 13))
         btn_save_jpg.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_save_jpg.clicked.connect(lambda: self._on_export_save("jpg"))
@@ -2091,7 +2109,7 @@ class CollageWindow(QMainWindow):
         for tk, (btn, icon_name) in self._rail_tool_buttons.items():
             is_act = tk == tool
             btn.setProperty("active", "true" if is_act else "false")
-            btn.setIcon(vector_icon(icon_name, "#38BDF8" if is_act else "#E4E4E7", 17))
+            btn.setIcon(vector_icon(icon_name, ACCENT if is_act else "#3A3A3C", 16))
             btn.style().unpolish(btn)
             btn.style().polish(btn)
         self._view.set_studio_tool(tool, self._overlay_color, self._overlay_stroke)

@@ -59,7 +59,7 @@ class _ToastBanner(QWidget):
         pill.setStyleSheet(
             f"""
             QFrame#ToastPill {{
-                background-color: rgba(24, 24, 27, 244);
+                background-color: rgba(255, 255, 255, 246);
                 border: 1px solid {BORDER_STRONG};
                 border-radius: 11px;
             }}
@@ -72,7 +72,7 @@ class _ToastBanner(QWidget):
             }}
             """
         )
-        apply_floating_shadow(pill, blur=20.0, y_offset=5.0, alpha=145)
+        apply_floating_shadow(pill, blur=20.0, y_offset=5.0, alpha=42)
 
         row = QHBoxLayout(pill)
         row.setContentsMargins(13, 9, 15, 9)
