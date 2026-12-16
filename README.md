@@ -13,14 +13,20 @@
 
 </div>
 
+![SnapStitch Annotations Preview](docs/preview_annotations.png)
+
 ![SnapStitch Studio Preview](docs/preview_collage.png)
 
 ---
 
 ## 核心特性
 
-- **极简轻量**：零 OpenCV / 零 NumPy / 零 Electron，单文件独立便携 `.exe` 仅 **~21.5 MB**，常驻系统托盘、绿色免安装、不写注册表。
-- **高颜值黑曜石暗色 UI**：自绘 2× 超采样单色矢量图标、Windows 原生深色标题栏、点阵自由画布、像素网格放大镜与真透明圆角浮窗。
+- **极简轻量**：零 OpenCV / 零 NumPy / 零 Electron，单文件独立便携 `.exe` 仅 **~21.6 MB**，常驻系统托盘、绿色免安装、不写注册表。
+- **高颜值黑曜石暗色 UI**：自绘 2× 超采样单色矢量图标、高对比度双描边截屏准星、Windows 原生深色标题栏、点阵自由画布、像素网格放大镜与真透明圆角浮窗。
+- **即时截图标注（v1.1 新增）**：
+  - 框选后直接支持 **矩形画框、椭圆画圈、箭头、自由画笔、马赛克打码、文字标注** 6 种工具，按住 `Shift` 可画正方形/正圆；
+  - 选中工具自动展开二级样式胶囊（**细 / 中 / 粗 3 档粗细 + 6 色圆形色板**），支持 `Ctrl+Z` / `Ctrl+Y` 撤销重做；
+  - 所有标注按屏幕原生物理分辨率无损合成，复制 / 保存 / 加入拼图均完整保留。
 - **直接截屏 + 滚动长截屏一体化**：
   - 呼出截屏框选后**默认直接截屏**（双击 / `Enter` / 点击复制直达剪贴板）。
   - 工具栏一键切入**滚动长截屏**：四边 2px 镂空外框完全不遮挡原窗口滚轮，支持**自动滚轮（到底自动停、鼠标移出自动暂停）**与**手动滚轮实时拼接**。
@@ -35,7 +41,7 @@
 
 ## 快速上手（便携版）
 
-前往 [Releases](https://github.com/lazybot114514/SnapStitch/releases/latest) 下载 `SnapStitch_v1.0.0_Win64.zip`，解压后直接双击 `SnapStitch.exe` 即可运行，无需安装 Python。
+前往 [Releases](https://github.com/lazybot114514/SnapStitch/releases/latest) 下载最新版 `SnapStitch_v1.1.0_Win64.zip`，解压后直接双击 `SnapStitch.exe` 即可运行，无需安装 Python。
 
 配置文件 `config.json` 与默认保存目录 `captures/` 自动保存在程序同级目录下（若所在目录只读则自动回退到用户目录）。
 
@@ -94,6 +100,7 @@ SnapStitch/
 ├── SnapStitch.spec             # 精简单文件 PyInstaller 打包配置
 ├── assets/snapstitch.ico       # 多分辨率矢量生成应用图标
 ├── snapstitch/
+│   ├── annotations.py          # 6 种即时截图标注模型与高 DPI 无损烘焙引擎
 │   ├── app.py                  # 托盘常驻、Win32 单实例锁与流程调度
 │   ├── capture_backend.py      # 多屏高 DPI 截屏与 Win32 滚轮注入
 │   ├── collage.py              # 自由拼图画布、磁吸对齐、一键排版与导出

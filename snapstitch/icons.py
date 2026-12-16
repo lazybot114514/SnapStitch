@@ -165,6 +165,36 @@ def _draw_glyph(p: QPainter, name: str) -> None:
         p.drawLine(QPointF(9, 6), QPointF(10.2, 4))
         p.drawLine(QPointF(10.2, 4), QPointF(13.8, 4))
         p.drawLine(QPointF(13.8, 4), QPointF(15, 6))
+    elif name == "ann_rect":
+        p.drawRoundedRect(QRectF(4, 5, 16, 14), 2.5, 2.5)
+    elif name == "ann_ellipse":
+        p.drawEllipse(QRectF(4, 5, 16, 14))
+    elif name == "ann_arrow":
+        p.drawLine(QPointF(5.5, 18.5), QPointF(18.5, 5.5))
+        p.drawLine(QPointF(10.5, 5.5), QPointF(18.5, 5.5))
+        p.drawLine(QPointF(18.5, 5.5), QPointF(18.5, 13.5))
+    elif name == "ann_pen":
+        path = QPainterPath()
+        path.moveTo(4.5, 19.5)
+        path.lineTo(8.5, 18.5)
+        path.lineTo(19.0, 8.0)
+        path.quadTo(20.2, 6.8, 19.0, 5.6)
+        path.lineTo(18.4, 5.0)
+        path.quadTo(17.2, 3.8, 16.0, 5.0)
+        path.lineTo(5.5, 15.5)
+        path.closeSubpath()
+        p.drawPath(path)
+        p.drawLine(QPointF(14.0, 7.0), QPointF(17.0, 10.0))
+    elif name == "ann_mosaic":
+        # 3x3 pixel mosaic grid
+        for r in range(3):
+            for c in range(3):
+                if (r + c) % 2 == 0:
+                    p.drawRoundedRect(QRectF(4.2 + c * 5.4, 4.2 + r * 5.4, 4.2, 4.2), 0.9, 0.9)
+    elif name == "ann_text":
+        p.drawLine(QPointF(5.5, 5.5), QPointF(18.5, 5.5))
+        p.drawLine(QPointF(12.0, 5.5), QPointF(12.0, 19.0))
+        p.drawLine(QPointF(9.0, 19.0), QPointF(15.0, 19.0))
 
 
 def vector_icon(name: str, color: str = "#E4E4E7", size: int = 16, stroke_width: float = 1.85) -> QIcon:
