@@ -195,6 +195,48 @@ def _draw_glyph(p: QPainter, name: str) -> None:
         p.drawLine(QPointF(5.5, 5.5), QPointF(18.5, 5.5))
         p.drawLine(QPointF(12.0, 5.5), QPointF(12.0, 19.0))
         p.drawLine(QPointF(9.0, 19.0), QPointF(15.0, 19.0))
+    elif name == "pointer":
+        path = QPainterPath()
+        path.moveTo(5.5, 4.0)
+        path.lineTo(5.5, 19.0)
+        path.lineTo(9.8, 15.0)
+        path.lineTo(13.2, 20.5)
+        path.lineTo(15.6, 19.2)
+        path.lineTo(12.2, 13.8)
+        path.lineTo(18.0, 13.5)
+        path.closeSubpath()
+        p.drawPath(path)
+    elif name == "image_layer":
+        p.drawRoundedRect(QRectF(3.5, 5.5, 13.5, 12.0), 2.2, 2.2)
+        p.drawEllipse(QPointF(7.8, 9.5), 1.2, 1.2)
+        p.drawLine(QPointF(4.5, 15.8), QPointF(9.0, 12.2))
+        p.drawLine(QPointF(9.0, 12.2), QPointF(12.5, 14.8))
+        p.drawLine(QPointF(12.5, 14.8), QPointF(16.0, 11.8))
+        # Floating plus badge on top-right
+        p.drawLine(QPointF(18.5, 4.0), QPointF(18.5, 9.5))
+        p.drawLine(QPointF(15.8, 6.75), QPointF(21.2, 6.75))
+    elif name == "badge_num":
+        p.drawEllipse(QRectF(3.5, 3.5, 17, 17))
+        p.drawLine(QPointF(10.2, 9.2), QPointF(12.4, 7.6))
+        p.drawLine(QPointF(12.4, 7.6), QPointF(12.4, 16.4))
+        p.drawLine(QPointF(10.0, 16.4), QPointF(14.8, 16.4))
+    elif name == "sticker":
+        # Rounded sticker with folded bottom-right peel corner
+        path = QPainterPath()
+        path.moveTo(6.5, 4.0)
+        path.lineTo(17.5, 4.0)
+        path.quadTo(20.0, 4.0, 20.0, 6.5)
+        path.lineTo(20.0, 14.0)
+        path.lineTo(14.0, 20.0)
+        path.lineTo(6.5, 20.0)
+        path.quadTo(4.0, 20.0, 4.0, 17.5)
+        path.lineTo(4.0, 6.5)
+        path.quadTo(4.0, 4.0, 6.5, 4.0)
+        p.drawPath(path)
+        p.drawLine(QPointF(14.0, 20.0), QPointF(14.0, 14.5))
+        p.drawLine(QPointF(14.0, 14.5), QPointF(20.0, 14.0))
+        p.drawEllipse(QPointF(9.2, 10.2), 0.9, 0.9)
+        p.drawEllipse(QPointF(14.4, 10.2), 0.9, 0.9)
 
 
 def vector_icon(name: str, color: str = "#E4E4E7", size: int = 16, stroke_width: float = 1.85) -> QIcon:
