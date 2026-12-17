@@ -196,3 +196,123 @@ def test_stitcher_performance_benchmark(qapp):
     print(f"[BENCH-LEAN] Zero-CV2 ScrollStitcher 1000x800 x {len(offsets)} frames: total={elapsed_ms:.1f}ms ({per_frame_ms:.1f}ms/frame)")
     assert stitcher.current_height == 3000
     assert per_frame_ms < 50.0, f"Too slow: {per_frame_ms:.1f}ms/frame"
+
+
+def _make_watermarked_light_card_feed(width: int = 1280, total_h: int = 3600) -> QImage:
+    from PySide6.QtCore import QRectF, Qt
+    from PySide6.QtGui import QColor, QFont, QPainter, QPen
+
+    canvas = QImage(width, total_h, QImage.Format.Format_RGB888)
+    canvas.fill(QColor("#F8F7F4"))
+    p = QPainter(canvas)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    p.setPen(QPen(QColor("#E2E0DA"), 1.5))
+    p.drawLine(76, 0, 76, total_h)
+    y = 24
+    for i in range(19):
+        card_h = 168
+        p.setPen(QColor("#78756E"))
+        p.setFont(QFont("Consolas", 9))
+        p.drawText(18, y + 26, f"{16 - i // 4:02d}:{(59 - (i * 11) % 60):02d}")
+        p.setBrush(QColor("#1A7F7A"))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.drawEllipse(73, y + 19, 6, 6)
+        p.setBrush(QColor("#FFFFFF"))
+        p.setPen(QPen(QColor("#E6E4DE"), 1.0))
+        p.drawRoundedRect(QRectF(96, y, width - 130, card_h), 10, 10)
+        p.setPen(QColor("#8A8780"))
+        p.setFont(QFont("Microsoft YaHei UI", 8))
+        p.drawText(114, y + 24, f"科技媒体 · AI 快讯 #{i + 1}")
+        p.setPen(QColor("#1D1D1F"))
+        f_title = QFont("Microsoft YaHei UI", 11)
+        f_title.setBold(True)
+        p.setFont(f_title)
+        p.drawText(114, y + 52, f"第 {i + 1:02d} 条动态：模型架构与智能体工程进展报告 {2026 + i % 3}")
+        p.setPen(QColor("#4A4A4F"))
+        p.setFont(QFont("Microsoft YaHei UI", 9))
+        p.drawText(114, y + 82, f"核心摘要 {i+1}：团队发布了全新推理引擎，支持长上下文与自动化编排，实测吞吐提升 {18 + i * 3}%。")
+        p.drawText(114, y + 106, "补充说明：已在多端生产环境上线，支持桌面端实时渲染与跨窗口协作。")
+        p.setPen(QColor("#8E8E93"))
+        p.setFont(QFont("Microsoft YaHei UI", 8))
+        p.drawText(114, y + 144, f"#产品  #模型发布  #工程实践  #条目{i + 1}")
+        y += card_h + 16
+    p.end()
+    return canvas
+
+
+def _overlay_fixed_corporate_watermark(view: QImage) -> QImage:
+    from PySide6.QtGui import QColor, QFont, QPainter
+
+    out = view.copy()
+    p = QPainter(out)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    p.setPen(QColor(130, 130, 130, 28))
+    p.setFont(QFont("Consolas", 10))
+    for wy in range(-100, out.height() + 200, 170):
+        for wx in range(-100, out.width() + 200, 260):
+            p.save()
+            p.translate(wx, wy)
+            p.rotate(-32)
+            p.drawText(0, 0, "CORP_ID 2026-12-17")
+            p.drawText(10, 18, "FIXED SCREEN WATERMARK")
+            p.restore()
+    p.end()
+    return out
+
+
+def test_fixed_watermark_on_sparse_light_cards_zero_misstitch(qapp):
+    """Regression test: fixed diagonal screen watermark + sparse white repeating cards must stitch with 0 errors."""
+    feed = _make_watermarked_light_card_feed()
+    for vp_h, steps in (
+        (480, [210, 240, 195, 260, 220, 250, 230, 210]),
+        (800, [220, 260, 310, 180, 240, 290, 200, 250]),
+        (360, [140, 165, 130, 175, 150, 160, 145]),
+    ):
+        st = ScrollStitcher()
+        y = 0
+        st.add_frame(_overlay_fixed_corporate_watermark(feed.copy(0, 0, feed.width(), vp_h)))
+        for dy in steps:
+            y += dy
+            frame = _overlay_fixed_corporate_watermark(feed.copy(0, y, feed.width(), vp_h))
+            res = st.add_frame(frame)
+            assert res.status == "stitched", f"VP={vp_h} dy={dy} failed: {res}"
+            assert abs(res.dy - dy) <= 1, f"VP={vp_h} mis-stitched! expected={dy}, got={res.dy}"
+        assert abs(st.current_height - (vp_h + sum(steps))) <= len(steps)
+
+
+def test_late_appearing_sticky_header_and_smooth_scroll_steps(qapp):
+    """Verify mid-scroll position:sticky header doesn't break matching or duplicate, and O(1) tail preview works."""
+    body = _make_synthetic_long_page(width=820, height=2600)
+    win_h = 540
+    sticky_bar = np.full((60, 820, 3), (244, 246, 250), dtype=np.uint8)
+    cv2.putText(sticky_bar, "LATE STICKY FILTER BAR", (24, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (25, 35, 50), 2)
+
+    st = ScrollStitcher()
+    # First 3 frames: normal smooth scroll without sticky bar
+    offsets_pre = [0, 42, 95, 160]
+    for i, off in enumerate(offsets_pre):
+        res = st.add_frame(_rgb_to_qimage(body[off : off + win_h]))
+        if i == 0:
+            assert res.status == "init"
+        else:
+            assert res.status == "stitched"
+            assert res.dy == offsets_pre[i] - offsets_pre[i - 1]
+
+    # Subsequent frames: top 60px locks as position:sticky while content below scrolls smoothly
+    offsets_post = [245, 340, 460, 610, 770]
+    prev_off = offsets_pre[-1]
+    for off in offsets_post:
+        frame = np.vstack([sticky_bar, body[off + 60 : off + win_h]])
+        res = st.add_frame(_rgb_to_qimage(frame))
+        assert res.status == "stitched", f"Late sticky off={off} failed: {res}"
+        assert abs(res.dy - (off - prev_off)) <= 1
+        prev_off = off
+
+    # Verify O(1) tail preview stays fast and bounded
+    t0 = time.perf_counter()
+    tail = st.get_tail_preview_image(max_tail_height=600)
+    tail_ms = (time.perf_counter() - t0) * 1000.0
+    assert tail is not None and not tail.isNull()
+    assert tail.height() <= 600
+    assert tail_ms < 25.0
+    print(f"[TAIL-PREVIEW] height={st.current_height}px tail={tail.height()}px latency={tail_ms:.2f}ms")

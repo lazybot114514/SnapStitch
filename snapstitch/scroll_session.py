@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Optional
 
 from PySide6.QtCore import QRect, QSize, Qt, QTimer, Signal
@@ -97,21 +98,27 @@ class ScrollCaptureSession(QWidget):
         self._phys_rect: Optional[PhysicalRect] = None
 
         self._auto_scrolling = False
-        self._stale_ticks = 0
-        self._max_stale_ticks = 7
         self._last_auto_cursor: Optional[tuple[int, int]] = None
+        self._auto_wheel_delta: int = -240
+        self._auto_step_sent_at: float = 0.0
+        self._auto_last_move_at: float = 0.0
+        self._auto_step_moved_dy: int = 0
+        self._auto_step_saw_raw_motion: bool = False
+        self._auto_still_polls: int = 0
+        self._auto_no_move_scrolls: int = 0
+        self._auto_consecutive_no_match: int = 0
+        self._prev_raw_thumb: Optional[bytes] = None
+        self._last_preview_at: float = 0.0
 
         self._build_ui()
         self._create_edge_bars()
         self._place_dock()
 
+        # High-frequency 55ms (~18 FPS) poll keeps BOTH manual and auto scrolling locked with rich overlap
+        poll_ms = min(60, max(45, int(config.scroll_poll_interval_ms)))
         self._poll_timer = QTimer(self)
-        self._poll_timer.setInterval(max(60, int(config.scroll_poll_interval_ms)))
+        self._poll_timer.setInterval(poll_ms)
         self._poll_timer.timeout.connect(self._on_poll_frame)
-
-        self._auto_timer = QTimer(self)
-        self._auto_timer.setInterval(max(120, int(config.auto_scroll_interval_ms)))
-        self._auto_timer.timeout.connect(self._on_auto_scroll_tick)
 
     def _build_ui(self) -> None:
         self.setFixedWidth(284)
@@ -375,47 +382,74 @@ class ScrollCaptureSession(QWidget):
         self._capture_and_stitch_once()
         self._poll_timer.start()
 
-    def _capture_and_stitch_once(self) -> str:
+    def _raw_thumb_bytes(self, frame_img: QImage) -> bytes:
+        """Ultra-fast tiny 48x48 grayscale thumbnail bytes to detect raw viewport movement independent of stitcher."""
+        g = frame_img.scaled(
+            48,
+            48,
+            Qt.AspectRatioMode.IgnoreAspectRatio,
+            Qt.TransformationMode.FastTransformation,
+        ).convertToFormat(QImage.Format.Format_Grayscale8)
+        return bytes(g.constBits())
+
+    def _capture_and_stitch_once(self) -> tuple[str, int, bool]:
         if self._phys_rect is None:
-            return "no_match"
+            return ("no_match", 0, False)
         try:
             frame_img = grab_physical_region(self._phys_rect)
         except Exception:
-            return "no_match"
+            return ("no_match", 0, False)
+
+        raw_thumb = self._raw_thumb_bytes(frame_img)
+        raw_changed = False
+        if self._prev_raw_thumb is not None and len(raw_thumb) == len(self._prev_raw_thumb):
+            diff = sum(abs(a - b) for a, b in zip(raw_thumb, self._prev_raw_thumb)) / max(1, len(raw_thumb))
+            raw_changed = diff >= 0.9
+        self._prev_raw_thumb = raw_thumb
 
         res = self._stitcher.add_frame(frame_img)
         if res.status in ("init", "stitched"):
-            self._stale_ticks = 0
-            self._refresh_preview()
+            self._auto_consecutive_no_match = 0
+            self._refresh_preview(force=(res.status == "init"))
             if res.status == "stitched":
                 self._status_lbl.setText("自动滚动中" if self._auto_scrolling else "实时拼接中")
                 self._set_dot_color(AMBER if self._auto_scrolling else SUCCESS)
-        elif res.status == "no_change":
-            if self._auto_scrolling:
-                self._stale_ticks += 1
-                if self._stale_ticks >= self._max_stale_ticks:
-                    self._stop_auto_scroll("已到达底部")
         elif res.status == "max_height":
+            self._refresh_preview(force=True)
             self._stop_auto_scroll("已达最大高度")
         elif res.status == "scroll_up":
-            self._status_lbl.setText("请向下滚动")
-        return res.status
+            if not self._auto_scrolling:
+                self._status_lbl.setText("请向下滚动")
+        elif res.status == "no_match":
+            if not self._auto_scrolling:
+                self._status_lbl.setText("滚太快了 · 略微回滚")
+                self._set_dot_color(AMBER)
+        return (res.status, res.dy, raw_changed)
 
-    def _refresh_preview(self) -> None:
-        qimg = self._stitcher.get_image()
-        if qimg is None or qimg.isNull():
+    def _refresh_preview(self, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and (now - self._last_preview_at) < 0.12:
+            # Always keep frame/pixel meta counter live even when throttling thumbnail redraw
+            self._meta_lbl.setText(
+                f"{self._stitcher.frame_count} frames  ·  {self._stitcher.width} × {self._stitcher.current_height} px"
+            )
             return
-        w, h = qimg.width(), qimg.height()
+        self._last_preview_at = now
+
+        w = self._stitcher.width
+        h = self._stitcher.current_height
+        if w <= 0 or h <= 0:
+            return
         self._meta_lbl.setText(f"{self._stitcher.frame_count} frames  ·  {w} × {h} px")
 
         target_w = max(120, self._preview_area.viewport().width() - 4)
         scale = target_w / max(1, w)
-        target_h = max(1, int(round(h * scale)))
-        if target_h > 3200:
-            crop_src_h = int(round(3200 / scale))
-            qimg = qimg.copy(0, max(0, h - crop_src_h), w, min(h, crop_src_h))
-            target_h = int(round(qimg.height() * scale))
+        max_src_tail = max(800, int(round(2200 / max(0.05, scale))))
+        qimg = self._stitcher.get_tail_preview_image(max_tail_height=max_src_tail)
+        if qimg is None or qimg.isNull():
+            return
 
+        target_h = max(1, int(round(qimg.height() * scale)))
         pm = QPixmap.fromImage(qimg).scaled(
             target_w,
             target_h,
@@ -434,11 +468,31 @@ class ScrollCaptureSession(QWidget):
         else:
             self._start_auto_scroll()
 
+    def _initial_adaptive_wheel_delta(self) -> int:
+        """Choose a safe starting wheel delta proportional to the capture box height so we never overshoot."""
+        body_h = self._stitcher.body_viewport_height if self._stitcher.frame_count > 0 else (
+            self._phys_rect.height if self._phys_rect else 600
+        )
+        cfg_mag = abs(int(self._config.auto_scroll_wheel_delta))
+        if body_h < 420:
+            mag = min(cfg_mag, 120)
+        elif body_h < 680:
+            mag = min(cfg_mag, 240)
+        else:
+            mag = min(cfg_mag, 300)
+        return -max(120, (mag // 120) * 120)
+
     def _start_auto_scroll(self) -> None:
         if self._phys_rect is None:
             return
         self._auto_scrolling = True
-        self._stale_ticks = 0
+        self._auto_wheel_delta = self._initial_adaptive_wheel_delta()
+        self._auto_no_move_scrolls = 0
+        self._auto_consecutive_no_match = 0
+        self._auto_step_moved_dy = 0
+        self._auto_step_saw_raw_motion = False
+        self._auto_still_polls = 0
+
         cx, cy = self._phys_rect.center
         set_cursor_physical_pos(cx, cy)
         self._last_auto_cursor = (cx, cy)
@@ -449,11 +503,22 @@ class ScrollCaptureSession(QWidget):
         self._btn_auto.style().polish(self._btn_auto)
         self._set_dot_color(AMBER)
         self._status_lbl.setText("自动滚动中")
-        self._auto_timer.start()
+
+        # Fire first closed-loop wheel step immediately
+        self._send_auto_wheel_step()
+
+    def _send_auto_wheel_step(self) -> None:
+        now = time.monotonic()
+        self._auto_step_sent_at = now
+        self._auto_last_move_at = now
+        self._auto_step_moved_dy = 0
+        self._auto_step_saw_raw_motion = False
+        self._auto_still_polls = 0
+        send_mouse_wheel(self._auto_wheel_delta)
 
     def _stop_auto_scroll(self, status_text: str = "已暂停") -> None:
         self._auto_scrolling = False
-        self._auto_timer.stop()
+        self._refresh_preview(force=True)
         self._btn_auto.setText(" 开始自动滚动")
         self._btn_auto.setIcon(vector_icon("play", ACCENT, 14))
         self._btn_auto.setProperty("running", "false")
@@ -463,24 +528,66 @@ class ScrollCaptureSession(QWidget):
         self._status_lbl.setText(status_text)
 
     def _on_poll_frame(self) -> None:
-        self._capture_and_stitch_once()
-
-    def _on_auto_scroll_tick(self) -> None:
+        status, dy, raw_changed = self._capture_and_stitch_once()
         if not self._auto_scrolling or self._phys_rect is None:
             return
 
+        # Stop safely if the user deliberately moved the cursor outside the capture frame
         cur_x, cur_y = get_cursor_physical_pos()
-        if self._last_auto_cursor is not None:
-            dx = abs(cur_x - self._last_auto_cursor[0])
-            dy = abs(cur_y - self._last_auto_cursor[1])
-            if dx > 45 or dy > 45:
-                pr = self._phys_rect
-                if not (pr.left <= cur_x <= pr.right and pr.top <= cur_y <= pr.bottom):
-                    self._stop_auto_scroll("鼠标移出已暂停")
-                    return
-                self._last_auto_cursor = (cur_x, cur_y)
+        pr = self._phys_rect
+        pad = 24
+        if not (pr.left - pad <= cur_x <= pr.right + pad and pr.top - pad <= cur_y <= pr.bottom + pad):
+            self._stop_auto_scroll("鼠标移出已暂停")
+            return
 
-        send_mouse_wheel(int(self._config.auto_scroll_wheel_delta))
+        now = time.monotonic()
+        if status == "stitched":
+            self._auto_step_moved_dy += dy
+            self._auto_step_saw_raw_motion = True
+            self._auto_last_move_at = now
+            self._auto_still_polls = 0
+            return
+
+        if raw_changed:
+            self._auto_step_saw_raw_motion = True
+            self._auto_last_move_at = now
+            self._auto_still_polls = 0
+            if status == "no_match":
+                self._auto_consecutive_no_match += 1
+                # Immediately dial back wheel magnitude so we stop overshooting
+                if abs(self._auto_wheel_delta) > 120:
+                    self._auto_wheel_delta = -max(120, abs(self._auto_wheel_delta) - 120)
+                if self._auto_consecutive_no_match >= 4:
+                    self._stop_auto_scroll("画面跳变过大 · 已暂停")
+            return
+
+        # Frame is currently still -> check if smooth scroll settled or wheel step produced no movement
+        self._auto_still_polls += 1
+        elapsed_since_send = now - self._auto_step_sent_at
+        elapsed_since_move = now - self._auto_last_move_at
+
+        if self._auto_step_saw_raw_motion:
+            # Wait for 2 consecutive still polls (~110ms) so browser smooth-scroll animation fully settles
+            if self._auto_still_polls >= 2 or elapsed_since_move >= 0.24:
+                self._auto_no_move_scrolls = 0
+                body_h = self._stitcher.body_viewport_height
+                mag = abs(self._auto_wheel_delta)
+                if self._auto_step_moved_dy > body_h * 0.52 and mag > 120:
+                    self._auto_wheel_delta = -max(120, mag - 120)
+                elif 0 < self._auto_step_moved_dy < body_h * 0.16 and mag < 420:
+                    self._auto_wheel_delta = -min(420, mag + 120)
+                self._send_auto_wheel_step()
+        else:
+            # No raw motion yet after wheel injection -> give lazy-loaded pages up to 380ms per attempt
+            if elapsed_since_send >= 0.38:
+                self._auto_no_move_scrolls += 1
+                if self._auto_no_move_scrolls >= 4:
+                    self._stop_auto_scroll("已到达底部")
+                else:
+                    # On retry 2, try a slightly firmer nudge in case a sub-pixel scroll threshold swallowed 1 notch
+                    if self._auto_no_move_scrolls == 2 and abs(self._auto_wheel_delta) < 240:
+                        self._auto_wheel_delta = -240
+                    self._send_auto_wheel_step()
 
     def _build_final_qimage(self) -> Optional[QImage]:
         qimg = self._stitcher.get_image()
@@ -489,7 +596,7 @@ class ScrollCaptureSession(QWidget):
         return qimg.convertToFormat(QImage.Format.Format_RGBA8888)
 
     def _cleanup(self) -> None:
-        self._auto_timer.stop()
+        self._auto_scrolling = False
         self._poll_timer.stop()
         for bar in self._edge_bars:
             bar.hide()
