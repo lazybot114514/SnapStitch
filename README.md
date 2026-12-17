@@ -15,6 +15,8 @@
 
 ![SnapStitch Annotations Preview](docs/preview_annotations.png)
 
+![SnapStitch Sticky Pin Preview](docs/preview_pin.png)
+
 ![SnapStitch Studio Preview](docs/preview_collage.png)
 
 ---
@@ -22,6 +24,11 @@
 ## 核心特性
 
 - **极简轻量**：零 OpenCV / 零 NumPy / 零 Electron，单文件独立便携 `.exe` 仅 **~21.6 MB**，常驻系统托盘、绿色免安装、不写注册表。
+- **桌面质感便利贴 · 实时进度监控（v1.4 新增）**：
+  - 框选后点击工具栏 **「钉桌面」**（或按 `F3`），即可把画面挂在桌面一角始终置顶；
+  - **实时跟随窗口进度**：只要原窗口未最小化，哪怕被浏览器或其他软件完全遮挡，便利贴依然能后台实时刷新原窗口进度条/终端日志；若误点最小化，点击便利贴上的 **「后台恢复」** 即可在不抢焦点、不弹出的情况下悄悄恢复到最底层继续监控；
+  - **极窄质感便利贴外壳**：仅在钉到桌面时才出现（平时复制/保存/拼图保持纯截图），顶部仅 22px 胶纸条、左右 5px / 底部 6px 极窄留白 + 细腻棉纸纹与柔和投影，不白占桌面空间；支持 **奶油便利贴 / 暖纸白 / 淡鼠尾草绿 / 浅樱雾粉** 4 种低饱和纸色切换；
+  - 鼠标移开完全隐形零干扰，悬停才浮现极简操控（实时/定格切换、压到底层、换纸色、复制纯截图、关闭），支持滚轮缩放、`Alt+滚轮` 调透明度、同时挂多张。
 - **苹果极简浅色 UI（v1.3 重塑）**：参考 Apple Freeform / CleanShot X 浅白磨砂质感——柔白瓷感面板、极细灰线分隔、SF Symbols 级细笔触单色矢量图标、Windows 11 原生浅白融合标题栏、macOS 分段控件与 iOS 拨动开关，克制耐看。
 - **即时截图标注（v1.1 新增）**：
   - 框选后直接支持 **矩形画框、椭圆画圈、箭头、自由画笔、马赛克打码、文字标注** 6 种工具，按住 `Shift` 可画正方形/正圆；
@@ -44,7 +51,7 @@
 
 ## 快速上手（便携版）
 
-前往 [Releases](https://github.com/lazybot114514/SnapStitch/releases/latest) 下载最新版 `SnapStitch_v1.3.0_Win64.zip`，解压后直接双击 `SnapStitch.exe` 即可运行，无需安装 Python。
+前往 [Releases](https://github.com/lazybot114514/SnapStitch/releases/latest) 下载最新版 `SnapStitch_v1.4.0_Win64.zip`，解压后直接双击 `SnapStitch.exe` 即可运行，无需安装 Python。
 
 配置文件 `config.json` 与默认保存目录 `captures/` 自动保存在程序同级目录下（若所在目录只读则自动回退到用户目录）。
 
@@ -57,6 +64,7 @@
 | `Ctrl + A` | 呼出统一截屏遮罩（默认直接截屏，框选后可切换滚动截屏或加入拼图） |
 | `Alt + P` | 打开 / 唤起自由拼图画布 |
 | `Enter` / 双击选区 | 确认直接截屏并复制到剪贴板 |
+| `F3`（选区后） | 将选中画面以质感便利贴钉在桌面（支持实时监控进度） |
 | `Esc` / 右键 | 取消当前选区或退出截屏 |
 
 > **提示**：右键系统托盘图标可一键**「暂停 / 恢复全局快捷键」**（在文档或浏览器需要 `Ctrl+A` 全选时随时切换），也可在**「快捷键与设置...」**中自定义任意组合键（如 `Alt+A`）。
@@ -105,13 +113,14 @@ SnapStitch/
 ├── snapstitch/
 │   ├── annotations.py          # 6 种即时截图标注模型与高 DPI 无损烘焙引擎
 │   ├── app.py                  # 托盘常驻、Win32 单实例锁与流程调度
-│   ├── capture_backend.py      # 多屏高 DPI 截屏与 Win32 滚轮注入
+│   ├── capture_backend.py      # 多屏高 DPI 截屏、Win32 滚轮注入与后台窗口实时抓取
 │   ├── collage.py              # 自由拼图画布、左侧工具栏、一键排版与全图层导出
 │   ├── collage_layers.py       # 拼图文字图层、矢量徽章/序号贴纸与画布二次标注图层
 │   ├── config.py               # 便携 JSON 配置与只读目录回退
 │   ├── hotkeys.py              # Win32 RegisterHotKey 全局热键管理
 │   ├── icons.py                # 2x 超采样单色矢量图标库
 │   ├── overlay.py              # 统一截屏遮罩、放大镜与浮动工具条
+│   ├── pin_window.py           # 桌面极窄质感便利贴置顶浮窗与实时画面监控
 │   ├── scroll_session.py       # 镂空外框滚动采集会话与浮窗预览
 │   ├── settings_dialog.py      # 偏好设置与键帽快捷键录制弹窗
 │   ├── stitcher.py             # 零 OpenCV/NumPy 极速垂直滚动拼接引擎

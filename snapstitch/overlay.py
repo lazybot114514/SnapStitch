@@ -208,6 +208,7 @@ class _FloatingToolbar(QFrame):
     copy_clicked = Signal()
     save_clicked = Signal()
     scroll_clicked = Signal()
+    pin_clicked = Signal()
     add_collage_clicked = Signal()
     open_collage_clicked = Signal()
     cancel_clicked = Signal()
@@ -331,6 +332,14 @@ class _FloatingToolbar(QFrame):
         self.btn_scroll.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_scroll.clicked.connect(self.scroll_clicked.emit)
 
+        self.btn_pin = QPushButton(" 钉桌面")
+        self.btn_pin.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_pin.setIcon(vector_icon("pin", "#3A3A3C", 15))
+        self.btn_pin.setIconSize(icon_sz)
+        self.btn_pin.setToolTip("将选中画面钉在桌面便利贴上（支持实时看进度 / 滚轮缩放，F3）")
+        self.btn_pin.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_pin.clicked.connect(self.pin_clicked.emit)
+
         add_label = f" +拼图({collage_count})" if collage_count > 0 else " +拼图"
         self.btn_add_collage = QPushButton(add_label)
         self.btn_add_collage.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -375,6 +384,7 @@ class _FloatingToolbar(QFrame):
         self.btn_copy.clicked.connect(self.copy_clicked.emit)
 
         layout.addWidget(self.btn_scroll)
+        layout.addWidget(self.btn_pin)
         layout.addWidget(_make_divider())
         layout.addWidget(self.btn_add_collage)
         layout.addWidget(self.btn_open_collage)
@@ -461,6 +471,7 @@ class CaptureOverlay(QWidget):
     captured_copy = Signal(QImage)
     captured_save = Signal(QImage)
     captured_add_collage = Signal(QImage, bool)
+    captured_pin = Signal(QImage, QRect, bool)
     scroll_requested = Signal(QRect)
     cancelled = Signal()
 
@@ -515,6 +526,7 @@ class CaptureOverlay(QWidget):
         self._toolbar.copy_clicked.connect(self._do_copy)
         self._toolbar.save_clicked.connect(self._do_save)
         self._toolbar.scroll_clicked.connect(self._do_scroll)
+        self._toolbar.pin_clicked.connect(self._do_pin)
         self._toolbar.add_collage_clicked.connect(lambda: self._do_collage(open_now=False))
         self._toolbar.open_collage_clicked.connect(lambda: self._do_collage(open_now=True))
         self._toolbar.cancel_clicked.connect(self._do_cancel)
@@ -886,7 +898,7 @@ class CaptureOverlay(QWidget):
         return (max(1, int(round(g_rect.width() * dpr))), max(1, int(round(g_rect.height() * dpr))))
 
     def _paint_top_hint(self, painter: QPainter) -> None:
-        text = "拖拽框选区域  ·  选完可画框标注、滚动截屏或拼图  ·  Esc / 右键退出"
+        text = "拖拽框选区域  ·  选完可标注、钉桌面看进度、滚动截屏或拼图  ·  Esc / 右键退出"
         font = QFont("Microsoft YaHei UI", 9)
         painter.setFont(font)
         fm = painter.fontMetrics()
@@ -1169,6 +1181,10 @@ class CaptureOverlay(QWidget):
             if not self._selection.isEmpty():
                 self._do_save()
             return
+        if key == Qt.Key.Key_F3:
+            if not self._selection.isEmpty():
+                self._do_pin()
+            return
         super().keyPressEvent(event)
 
     def _do_copy(self) -> None:
@@ -1191,6 +1207,17 @@ class CaptureOverlay(QWidget):
             self.hide()
             self.captured_add_collage.emit(img, open_now)
             self.close()
+
+    def _do_pin(self) -> None:
+        img = self._crop_current()
+        if img.isNull():
+            return
+        r = self._selection.normalized()
+        global_rect = self._to_global_rect(r)
+        has_annotations = bool(self._annotations)
+        self.hide()
+        self.captured_pin.emit(img, global_rect, has_annotations)
+        self.close()
 
     def _do_scroll(self) -> None:
         self._cancel_inline_text()

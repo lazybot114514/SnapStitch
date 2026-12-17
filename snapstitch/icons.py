@@ -237,6 +237,25 @@ def _draw_glyph(p: QPainter, name: str) -> None:
         p.drawLine(QPointF(14.0, 14.5), QPointF(20.0, 14.0))
         p.drawEllipse(QPointF(9.2, 10.2), 0.9, 0.9)
         p.drawEllipse(QPointF(14.4, 10.2), 0.9, 0.9)
+    elif name == "pin":
+        # Clean Apple-style tilted thumbtack
+        p.drawLine(QPointF(14.2, 4.2), QPointF(19.8, 9.8))
+        p.drawLine(QPointF(15.2, 5.2), QPointF(10.8, 9.6))
+        p.drawLine(QPointF(18.8, 8.8), QPointF(14.4, 13.2))
+        p.drawLine(QPointF(8.6, 9.4), QPointF(14.6, 15.4))
+        p.drawLine(QPointF(11.4, 12.6), QPointF(4.8, 19.2))
+    elif name == "live":
+        # Minimal broadcast / live pulse dot with two concentric arcs
+        p.drawEllipse(QPointF(12.0, 12.0), 2.1, 2.1)
+        p.drawArc(QRectF(6.5, 6.5, 11.0, 11.0), 135 * 16, 90 * 16)
+        p.drawArc(QRectF(6.5, 6.5, 11.0, 11.0), -45 * 16, 90 * 16)
+        p.drawArc(QRectF(3.2, 3.2, 17.6, 17.6), 135 * 16, 90 * 16)
+        p.drawArc(QRectF(3.2, 3.2, 17.6, 17.6), -45 * 16, 90 * 16)
+    elif name == "swatch":
+        # Minimal paper-note color circle with subtle corner fold accent
+        p.drawRoundedRect(QRectF(4.2, 4.2, 15.6, 15.6), 3.2, 3.2)
+        p.drawLine(QPointF(13.8, 19.8), QPointF(13.8, 14.2))
+        p.drawLine(QPointF(13.8, 14.2), QPointF(19.8, 14.2))
 
 
 def vector_icon(name: str, color: str = "#1D1D1F", size: int = 16, stroke_width: float = 1.6) -> QIcon:
